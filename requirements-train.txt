@@ -1,0 +1,8 @@
+# laptop environment (env/): server on the GPU + YOLO training + dataset tools
+# install PyTorch with CUDA first:  pip install torch --index-url https://download.pytorch.org/whl/cu128
+-r server/requirements.txt
+torch==2.11.0
+ultralytics==8.4.230
+pyserial==3.5
+tensorboard==2.22.0
+transformers==5.27.1   # only for detect/owl_boxes.py (auto-boxing your own photos)

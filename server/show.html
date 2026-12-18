@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Disease Monitor</title><style>
+:root{--bg:#0f1512;--card:#18211c;--line:#2a372f;--txt:#e8efe9;--mut:#8fa396;--ok:#3ccf6e;--bad:#ff5a4a;--unk:#f0b43c}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0}h1 span{color:var(--ok)}.pill{padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.pill b{color:var(--txt)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--bad)}.on .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:18px;padding:18px 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.card h3{margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.view{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3}.view img,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.view .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.tag{position:absolute;left:10px;top:10px;background:#000a;padding:4px 10px;border-radius:6px;font-size:13px}
+.btns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}button,.up{background:#24302a;color:var(--txt);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:15px;cursor:pointer}
+button:hover,.up:hover{border-color:var(--ok)}button.act{background:var(--ok);color:#06200f;font-weight:600}.up input{display:none}
+.health{display:flex;gap:20px;align-items:center}.ring{width:150px;height:150px;flex:none}
+.verdict{font-size:24px;font-weight:600;line-height:1.25}.plant{color:var(--mut);margin-top:4px}
+.chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.chip{padding:6px 12px;border-radius:8px;font-weight:600;font-size:14px}
+.c-ok{background:#3ccf6e22;color:var(--ok)}.c-bad{background:#ff5a4a22;color:var(--bad)}.c-unk{background:#f0b43c22;color:var(--unk)}
+.sec{margin:16px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.lrow{display:flex;gap:10px;align-items:center;padding:7px;border-radius:10px;background:#111813;margin-bottom:6px;border-left:4px solid var(--line)}
+.lrow.diseased{border-left-color:var(--bad)}.lrow.healthy{border-left-color:var(--ok)}.lrow.uncertain{border-left-color:var(--unk)}
+.lrow img{width:46px;height:46px;object-fit:cover;border-radius:6px;flex:none}.lrow .t{flex:1;min-width:0}.lrow .t b{display:block;font-size:14px}
+.lrow .t span{font-size:12px;color:var(--mut)}.lrow .pc{font-weight:700;font-size:14px}.diseased .pc{color:var(--bad)}.healthy .pc{color:var(--ok)}.uncertain .pc{color:var(--unk)}
+.tip{background:#ff5a4a14;border:1px solid #ff5a4a44;border-radius:10px;padding:9px 11px;margin-bottom:6px;font-size:13px;line-height:1.4}.tip b{color:var(--bad)}
+.allok{background:#3ccf6e14;border:1px solid #3ccf6e44;border-radius:10px;padding:10px;color:var(--ok);font-size:14px}
+.dis{margin-top:14px}.dis div{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+.leaves{grid-column:1/-1}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.leaf{background:#111813;border:2px solid var(--line);border-radius:12px;overflow:hidden;animation:pop .45s ease}
+.leaf.healthy{border-color:#3ccf6e88}.leaf.diseased{border-color:#ff5a4aaa}.leaf.uncertain{border-color:#f0b43c88}
+.leaf img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.leaf .b{padding:10px}.leaf .n{font-size:12px;color:var(--mut)}
+.leaf .s{font-weight:700;margin:2px 0 6px}.healthy .s{color:var(--ok)}.diseased .s{color:var(--bad)}.uncertain .s{color:var(--unk)}
+.bar{height:6px;background:#2a372f;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
+.hist{grid-column:1/-1;display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.h{flex:none;width:120px;cursor:pointer;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:#111813}
+.h.sel{border-color:var(--txt)}.h img{width:100%;height:80px;object-fit:cover;display:block}.h div{font-size:11px;padding:5px 6px;color:var(--mut)}.h b{display:block;height:4px}
+.empty{color:var(--mut);padding:20px 0}@keyframes pop{from{transform:scale(.85);opacity:0}}
+.flash{animation:fl .6s}@keyframes fl{0%{box-shadow:0 0 0 3px var(--ok)}100%{box-shadow:none}}
+.seg{display:flex;margin-left:auto;background:#111813;border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:8px 14px;font-size:14px;color:var(--mut)}.seg button.on{background:var(--ok);color:#06200f;font-weight:700}
+.cmp{grid-column:1/-1}.cmp table{width:100%;border-collapse:collapse;font-size:14px}.cmp td,.cmp th{padding:7px 10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp th{color:var(--mut);font-weight:600;width:150px}.cmp td.on{background:#3ccf6e12}.cmp thead td{font-weight:700;font-size:16px;border-top:0}
+.prob{display:grid;grid-template-columns:70px 1fr 42px;gap:6px;align-items:center;font-size:12px;margin:3px 0}.big{font-size:20px;font-weight:700}
+.link{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;color:var(--mut);font-size:14px}.link .seg{margin-left:0}
+#wform{display:none;gap:8px;margin-top:10px;flex-wrap:wrap}#wform input{background:#111813;border:1px solid var(--line);color:var(--txt);padding:9px;border-radius:8px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>🌿 Leaf Disease <span>Monitor</span></h1><span class="pill" id="cam"><span class="dot"></span>Camera</span>
+<span class="pill">AI on <b id="dev">…</b></span><span class="pill">Analysis <b id="ms">–</b></span><span class="pill" id="src">–</span>
+<div class="seg" id="modes"><button data-m="gpu">🖥 Laptop GPU</button><button data-m="tiny">🔌 ESP32 TinyML</button><button data-m="both">⚖ Both</button></div></header>
+<main>
+<div class="card"><h3>Camera</h3><div class="view" id="view"><div class="msg" id="msg">Waiting for the ESP32 camera…</div>
+<img id="live" alt=""><img id="shot" alt="" style="display:none"><canvas id="cv"></canvas><span class="tag" id="vtag">LIVE</span></div>
+<div class="btns"><button id="snap">📸 Snap &amp; analyse</button><button id="auto">⚡ Live detect: OFF</button>
+<label class="up">⬆ Upload photo<input type="file" id="file" accept="image/*"></label><button id="back" style="display:none">⟵ Back to live</button></div>
+<div class="link">Camera link: <div class="seg" id="srcs"><button data-s="auto">Auto</button><button data-s="usb">🔌 USB</button><button data-s="wifi">📶 WiFi</button></div>
+<span id="winfo"></span><button id="wbtn">📶 WiFi settings</button></div>
+<form id="wform"><input name="ssid" placeholder="WiFi name (2.4 GHz)" required><input name="password" type="password" placeholder="Password"><button>Save to board</button><span id="wmsg"></span></form></div>
+<div class="card" id="hcard"><h3>Plant health</h3><div class="health"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#2a372f" stroke-width="12"/>
+<circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#3ccf6e" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)" style="transition:all .6s"/>
+<text id="pct" x="60" y="58" text-anchor="middle" fill="#e8efe9" font-size="26" font-weight="700">–</text><text x="60" y="78" text-anchor="middle" fill="#8fa396" font-size="11">healthy leaves</text></svg>
+<div><div class="verdict" id="verdict">No photo yet</div><div class="plant" id="plant"></div><div class="chips" id="chips"></div></div></div><div class="dis" id="dis"></div><div id="lstat"></div></div>
+<div class="card cmp"><h3>Laptop GPU vs ESP32 TinyML</h3><table><thead><tr><th></th><td id="hg">🖥 Laptop GPU</td><td id="ht">🔌 ESP32 TinyML</td></tr></thead><tbody id="cmp"></tbody></table></div>
+<div class="card leaves"><h3 id="ltitle">Leaves of this plant</h3><div class="grid" id="grid"><div class="empty">Take a photo to see every leaf here.</div></div></div>
+<div class="card leaves"><h3>Photo history</h3><div class="hist" id="hist"></div></div>
+</main><script>
+const $=id=>document.getElementById(id), C={}, set=(id,h)=>{if(C[id]!==h){C[id]=h;$(id).innerHTML=h}}, col={healthy:'#3ccf6e',diseased:'#ff5a4a',uncertain:'#f0b43c'};
+let S=null, shownId=null, pinned=null, liveOn=false;
+const ROWS=[['model','Model'],['where','Runs on'],['params','Parameters'],['size','Model size'],['precision','Numbers'],['input','Input'],['output','Output'],['accuracy','Accuracy'],['power','Power'],['needs','Needs']];
+const TN=['no leaf','healthy','diseased'], TC=['#5b8cff','#3ccf6e','#ff5a4a'];
+document.querySelectorAll('#srcs button').forEach(b=>b.onclick=async()=>{await fetch('/api/source/'+b.dataset.s,{method:'POST'});$('live').src='';tick()});
+$('wbtn').onclick=()=>{$('wform').style.display=$('wform').style.display==='flex'?'none':'flex'};
+$('wform').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/wifi',{method:'POST',body:new FormData(e.target)});const j=await r.json();
+ $('wmsg').textContent=r.ok?`Sent over ${j.sent.toUpperCase()}. The board is reconnecting…`:'Failed: '+j.detail};
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=async()=>{pinned=null;shownId=null;await fetch('/api/mode/'+b.dataset.m,{method:'POST'});tick()});
+function tinyCell(t){if(!t)return '<span style="color:var(--mut)">waiting for the chip…</span>';const k=t.cls,c=t.p[k]??0;
+ return `<div class="big" style="color:${TC[k]||'#aaa'}">${k<0?'error':TN[k]} ${Math.round(c*100)}%</div>`+t.p.map((p,i)=>`<div class="prob"><span>${TN[i]}</span><div class="bar" style="color:${TC[i]}"><i style="width:${p*100}%"></i></div><span>${Math.round(p*100)}%</span></div>`).join('')+
+ `<div style="color:var(--mut);font-size:12px;margin-top:4px">decode ${t.ms_decode} ms + model ${t.ms_infer} ms on chip</div>`}
+function compare(){const E=S.engines,m=S.mode,cur=S.current,g=cur&&cur.engine!=='tiny'?cur:null;
+ $('hg').className=m!=='tiny'?'on':'';$('ht').className=m!=='gpu'?'on':'';
+ const tl=S.tiny_live||(cur&&cur.tiny);
+ const live=`<tr><th>Speed (live)</th><td class="${m!=='tiny'?'on':''}"><span class="big">${g?g.ms+' ms':'–'}</span></td><td class="${m!=='gpu'?'on':''}"><span class="big">${tl?(tl.ms_decode+tl.ms_infer)+' ms':'–'}</span></td></tr>
+ <tr><th>Working memory</th><td class="${m!=='tiny'?'on':''}">laptop RAM + 8 GB GPU</td><td class="${m!=='gpu'?'on':''}">${S.board.arena?Math.round(S.board.arena/1024)+' KB in '+(S.board.internal?'fast internal RAM':'PSRAM')+(S.board.free_int?' · '+Math.round(S.board.free_int/1024)+' KB RAM free':''):'–'}</td></tr>
+ <tr><th>Answer now</th><td class="${m!=='tiny'?'on':''}">${m==='tiny'?'<span style="color:var(--mut)">off (TinyML mode)</span>':g?`<div class="big">${g.summary.verdict}</div>`:'–'}</td><td class="${m!=='gpu'?'on':''}">${m==='gpu'?'<span style="color:var(--mut)">off (GPU mode)</span>':S.tiny_ok?tinyCell(tl):'<span style="color:var(--unk)">waiting for the ESP32</span>'}</td></tr>`;
+ set('cmp',live+ROWS.map(([k,n])=>`<tr><th>${n}</th><td class="${m!=='tiny'?'on':''}">${E.gpu[k]}</td><td class="${m!=='gpu'?'on':''}">${E.tiny[k]}</td></tr>`).join(''))}
+$('live').onload=()=>{$('msg').style.display='none'};
+const TIPS={blight:'Remove and bin the spotted leaves, water at the soil (not the leaves), give air between plants; a copper or mancozeb spray stops spread.',
+ 'leaf mold':'Lower the humidity and improve air flow, remove infected leaves; avoid wetting the leaves.',
+ 'septoria':'Pick off the lower spotted leaves, mulch the soil, avoid overhead watering; copper spray if it spreads.',
+ 'bacterial spot':'Remove infected leaves, avoid handling wet plants, use copper spray; do not reuse seed from this plant.',
+ 'mosaic':'A virus with no cure: remove the plant so it does not spread, wash hands and tools, control aphids.',
+ 'yellow':'A virus spread by whiteflies: remove badly hit plants, control whiteflies (sticky traps, neem).',
+ 'mites':'Spray the underside of leaves with water or insecticidal soap / neem oil every few days.',
+ 'rust':'Remove infected leaves, keep the leaves dry, improve air flow; a sulfur or fungicide spray helps.',
+ 'scab':'Rake and remove fallen leaves, prune for air flow; fungicide in spring.',
+ 'mildew':'Improve air flow, remove white-coated leaves; spray diluted milk (1:9) or sulfur.',
+ 'rot':'Remove infected leaves and fruit, prune for air flow; fungicide early in the season.',
+ 'gray leaf spot':'Rotate crops, remove crop debris, choose resistant varieties.',
+ 'spot':'Remove spotted leaves, avoid wetting the leaves, keep space between plants.',
+ 'diseased':'Isolate the plant, remove spotted or damaged leaves, check the underside for pests; take a GPU photo for the exact disease name.'};
+function tip(d){d=d.toLowerCase();for(const k in TIPS)if(d.includes(k))return TIPS[k];return 'Remove the infected leaves, keep the leaves dry and watch the plant for a few days.'}
+function ring(p){const L=314*(p??0)/100;$('arc').setAttribute('stroke-dasharray',L+' 314');$('arc').setAttribute('stroke',p==null?'#2a372f':p>=80?'#3ccf6e':p>=40?'#f0b43c':'#ff5a4a');$('pct').textContent=p==null?'–':p+'%'}
+function boxes(r){const c=$('cv'),v=$('view');c.width=v.clientWidth;c.height=v.clientHeight;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+ if(!r||!r.leaves.length)return;const s=Math.min(c.width/r.w,c.height/r.h),ox=(c.width-r.w*s)/2,oy=(c.height-r.h*s)/2;x.lineWidth=3;x.font='bold 14px Segoe UI';
+ for(const l of r.leaves){const[a,b,cc,d]=l.box,k=col[l.status];x.strokeStyle=k;x.strokeRect(ox+a*s,oy+b*s,(cc-a)*s,(d-b)*s);
+  const t=`#${l.n} ${l.condition} ${Math.round(l.confidence*100)}%`,w=x.measureText(t).width+10;x.fillStyle=k;x.fillRect(ox+a*s,Math.max(0,oy+b*s-20),w,20);x.fillStyle='#000';x.fillText(t,ox+a*s+5,Math.max(14,oy+b*s-5))}}
+function render(r){
+ if(!r){return}const s=r.summary;$('verdict').textContent=s.verdict;$('plant').textContent=(s.plant?s.plant+' · ':'')+r.time.slice(11)+' · '+r.device;ring(s.health_pct);
+ set('chips',`<span class="chip c-ok">✔ ${s.healthy} healthy</span><span class="chip c-bad">✖ ${s.diseased} diseased</span>`+(s.uncertain?`<span class="chip c-unk">? ${s.uncertain} unsure</span>`:''));
+ set('dis',Object.entries(s.diseases).map(([d,n])=>`<div><span>🦠 ${d}</span><b>${n>1?n+' leaves':'1 leaf'}</b></div>`).join(''));
+ const row=l=>`<div class="lrow ${l.status}"><img src="${l.crop}"><div class="t"><b>Leaf #${l.n} · ${l.status==='healthy'?'Healthy':l.condition}</b><span>${l.plant}${l.status==='uncertain'?' · not sure':''}</span></div><div class="pc">${Math.round(l.confidence*100)}%</div></div>`;
+ const bad=r.leaves.filter(l=>l.status==='diseased').sort((a,b)=>b.confidence-a.confidence), good=r.leaves.filter(l=>l.status==='healthy'), unsure=r.leaves.filter(l=>l.status==='uncertain');
+ set('lstat',!r.leaves.length?'':(bad.length?`<div class="sec">🦠 Infected leaves (${bad.length})</div>`+bad.map(row).join('')
+   +`<div class="sec">What to do</div>`+[...new Set(bad.map(l=>l.condition))].map(d=>`<div class="tip"><b>${d}:</b> ${tip(d)}</div>`).join('')
+   :`<div class="sec">Infected leaves</div><div class="allok">✔ No infected leaves found on this plant.</div>`)
+  +(good.length?`<div class="sec">✔ Healthy leaves (${good.length})</div>`+good.map(row).join(''):'')
+  +(unsure.length?`<div class="sec">? Not sure (${unsure.length})</div>`+unsure.map(row).join(''):''));
+ $('ms').textContent=r.ms+' ms';$('ltitle').textContent=`Leaves of this plant (${s.total})`;
+ if(r.id!==shownId){shownId=r.id;$('hcard').classList.remove('flash');void $('hcard').offsetWidth;$('hcard').classList.add('flash');
+  $('grid').innerHTML=r.leaves.length?r.leaves.map(l=>`<div class="leaf ${l.status}"><img src="${l.crop}"><div class="b"><div class="n">Leaf #${l.n} · ${l.plant}</div>
+  <div class="s">${l.status==='healthy'?'✔ Healthy':l.status==='diseased'?'✖ '+l.condition:'? '+l.condition}</div><div class="bar" style="color:${col[l.status]}"><i style="width:${l.confidence*100}%"></i></div>
+  <div class="n" style="margin-top:4px">${Math.round(l.confidence*100)}% sure</div></div></div>`).join(''):'<div class="empty">No leaf found in this photo.</div>'}
+ const useLive=liveOn&&S.camera.online&&!pinned;$('shot').style.display=useLive?'none':'block';$('live').style.visibility=useLive?'visible':'hidden';
+ if(!useLive){$('shot').src=r.image;$('msg').style.display='none';$('cv').getContext('2d').clearRect(0,0,9999,9999);$('vtag').textContent='PHOTO #'+r.id}else{boxes(r);$('vtag').textContent='LIVE DETECT'}}
+async function tick(){try{S=await (await fetch('/api/state')).json()}catch{return}
+ $('dev').textContent={gpu:'LAPTOP '+S.device.toUpperCase(),tiny:'ESP32 CHIP (TinyML)',both:S.device.toUpperCase()+' + ESP32'}[S.mode];
+ document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));compare();
+ document.querySelectorAll('#srcs button').forEach(b=>b.classList.toggle('on',b.dataset.s===S.source));
+ $('winfo').textContent=S.wifi_ip?`WiFi: ${S.board.ssid||'?'} · ${S.wifi_ip}`:'WiFi: board not on WiFi yet';liveOn=S.auto;$('auto').textContent='⚡ Live detect: '+(S.auto?'ON':'OFF');$('auto').classList.toggle('act',S.auto);
+ $('cam').classList.toggle('on',S.camera.online);$('cam').lastChild.textContent=S.camera.online?`Camera ${S.camera.ip} · ${S.camera.fps} fps`:'Camera offline';
+ if(S.camera.online&&!$('live').src)$('live').src='/live.mjpg';if(!S.camera.online&&!pinned&&!S.current)$('msg').style.display='grid';
+ $('src').textContent=S.current?'Last: '+S.current.device:'–';$('back').style.display=pinned?'inline-block':'none';
+ set('hist',S.history.map(h=>`<div class="h ${pinned&&pinned.id===h.id?'sel':''}" onclick="pin(${h.id})"><img src="/image/${h.id}"><b style="background:${h.health_pct==null?'#555':h.health_pct>=80?'#3ccf6e':h.health_pct>=40?'#f0b43c':'#ff5a4a'}"></b><div>${h.time} · ${h.total} leaves<br>${h.verdict}</div></div>`).join('')||'<div class="empty">No photos yet.</div>');
+ render(pinned||S.current)}
+async function pin(id){pinned=await (await fetch('/api/record/'+id)).json();tick()}
+$('back').onclick=()=>{pinned=null;tick()};
+$('snap').onclick=async()=>{const r=await fetch('/api/snap',{method:'POST'});if(!r.ok)return alert('Camera stream is offline');pinned=await r.json();tick()};
+$('auto').onclick=async()=>{pinned=null;await fetch('/api/auto/'+(S&&S.auto?0:1),{method:'POST'});tick()};
+$('file').onchange=async e=>{const f=new FormData();f.append('file',e.target.files[0]);const r=await fetch('/api/upload',{method:'POST',body:f});e.target.value='';if(r.ok){pinned=await r.json();tick()}};
+addEventListener('resize',()=>S&&render(pinned||S.current));tick();setInterval(tick,700);
+</script></body></html>

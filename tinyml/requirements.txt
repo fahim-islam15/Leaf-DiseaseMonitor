@@ -1,0 +1,4 @@
+# separate environment (tfenv/) for training the TinyML model
+tensorflow==2.20.0
+pillow
+numpy

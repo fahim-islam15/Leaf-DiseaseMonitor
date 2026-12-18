@@ -1,0 +1,32 @@
+# secrets (never upload)
+api_key.txt
+esp32cam/secrets.h
+server/config.json
+
+# Python environments and caches
+env/
+tfenv/
+__pycache__/
+*.pyc
+
+# datasets (download / rebuild them, see README)
+plantdoc_det/
+plantdoc_yolo/
+combined_yolo/
+train/
+test/
+my dataset/
+mydata_yolo/
+tinyml/data/
+tinyml/esp_noleaf/
+
+# training outputs and build files
+detect/runs/
+runs/
+tinyml/build/
+esp32cam/build/
+tinyml/lib_backup/
+tinyml/*.keras
+yolov8*.pt
+*.npy
+*.log
