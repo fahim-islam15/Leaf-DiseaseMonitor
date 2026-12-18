@@ -100,3 +100,9 @@ tfenv\Scripts\python tinyml\train_tiny.py         # → esp32cam\leaf_model.cpp/
 
 Your own houseplant photos: `detect/owl_boxes.py` (auto boxes with OWLv2) → `detect/label_mydata.py` →
 `detect/build_combined.py` → `detect/train_combined.py` (adds healthy / damaged / dry leaf classes; trained, not yet used by the server).
+
+## License
+
+Code: [MIT](LICENSE). The trained models were made from the
+[PlantDoc dataset](https://github.com/pratikkayal/PlantDoc-Object-Detection-Dataset) (CC BY 4.0, Singh et al. 2020),
+starting from Ultralytics YOLOv8 (AGPL-3.0) and Keras MobileNetV2 ImageNet weights — check those licenses before commercial use.
