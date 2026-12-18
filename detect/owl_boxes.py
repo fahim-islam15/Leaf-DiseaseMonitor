@@ -1,5 +1,5 @@
 """Draft leaf boxes for 'my dataset' with OWLv2 (open-vocabulary detector), for checking by eye.
-run from D:\\plant:  env\\Scripts\\python.exe detect\\owl_boxes.py
+run from the repo folder:  env\\Scripts\\python.exe detect\\owl_boxes.py
 writes detect/mydata_boxes.json and a contact sheet with numbered boxes."""
 import json
 from pathlib import Path

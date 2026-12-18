@@ -15,7 +15,13 @@ The web dashboard shows live video, a box on every leaf, the plant's health, inf
 and a live side-by-side comparison of both engines. Switch between **Laptop GPU / ESP32 TinyML / Both**,
 and between **USB / WiFi** for the camera link.
 
-📄 How it works, with clickable block diagrams: open [`docs/system_diagram.html`](docs/system_diagram.html) in a browser.
+![Dashboard: every leaf boxed, plant health, infected leaves and care tips](docs/img/dashboard.jpg)
+
+📄 **How it works**, with clickable block diagrams (click a block to see its code):
+[open the interactive page](https://htmlpreview.github.io/?https://github.com/fahim-islam15/Leaf-DiseaseMonitor/blob/main/docs/system_diagram.html)
+· or open [`docs/system_diagram.html`](docs/system_diagram.html) locally in a browser.
+
+[![Block diagram](docs/img/block_diagram.jpg)](https://htmlpreview.github.io/?https://github.com/fahim-islam15/Leaf-DiseaseMonitor/blob/main/docs/system_diagram.html)
 
 ## Folders
 
@@ -32,7 +38,7 @@ server/     FastAPI server + dashboard
   detector.pt/.onnx trained detector (GPU / CPU)
 detect/     dataset conversion + YOLO training scripts
 tinyml/     TinyML dataset builder, training, int8 model
-docs/       system_diagram.html (interactive block diagrams)
+docs/       system_diagram.html (interactive block diagrams) + screenshots
 my_photos/  a few sample leaf photos for testing uploads
 ```
 

@@ -1,5 +1,5 @@
 """Train the TinyML leaf model (MobileNetV2 0.35, 96x96) -> int8 .tflite + C header for the ESP32.
-run from D:\\plant:  tfenv\\Scripts\\python.exe tinyml\\train_tiny.py"""
+run from the repo folder:  tfenv\\Scripts\\python.exe tinyml\\train_tiny.py"""
 import json
 from pathlib import Path
 

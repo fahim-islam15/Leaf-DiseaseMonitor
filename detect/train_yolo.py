@@ -1,5 +1,5 @@
 """Train a YOLOv8 leaf + disease detector on PlantDoc, on the GPU.
-run from D:\\plant:  env\\Scripts\\python.exe detect\\train_yolo.py   (re-run to resume after a crash)
+run from the repo folder:  env\\Scripts\\python.exe detect\\train_yolo.py   (re-run to resume after a crash)
 dashboard:          env\\Scripts\\tensorboard.exe --logdir detect\\runs  ->  http://localhost:6006"""
 from pathlib import Path
 

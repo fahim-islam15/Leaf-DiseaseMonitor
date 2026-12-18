@@ -1,5 +1,5 @@
 """PlantDoc + the hand-checked clean subset of 'my dataset' -> one YOLO dataset (32 classes).
-run from D:\\plant:  env\\Scripts\\python.exe detect\\build_combined.py"""
+run from the repo folder:  env\\Scripts\\python.exe detect\\build_combined.py"""
 import shutil
 from pathlib import Path
 

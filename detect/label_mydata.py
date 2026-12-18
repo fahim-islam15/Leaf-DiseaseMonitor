@@ -1,6 +1,6 @@
 """Give each OWLv2 box a draft label (healthy / damaged / dry) from its colours, and export YOLO label files
 for all photos, so they can be checked or corrected (e.g. imported into makesense.ai).
-run from D:\\plant:  env\\Scripts\\python.exe detect\\label_mydata.py"""
+run from the repo folder:  env\\Scripts\\python.exe detect\\label_mydata.py"""
 import json
 from pathlib import Path
 

@@ -1,5 +1,5 @@
 """Fine-tune the PlantDoc detector on PlantDoc + your photos (32 classes), on the GPU.
-run from D:\\plant:  env\\Scripts\\python.exe detect\\train_combined.py"""
+run from the repo folder:  env\\Scripts\\python.exe detect\\train_combined.py"""
 from pathlib import Path
 
 from ultralytics import YOLO

@@ -10,8 +10,7 @@ from html import escape
 from itertools import count
 from pathlib import Path
 
-from fastapi import FastAPI, Form, Header, HTTPException, Request
-from fastapi import File, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse
 from PIL import Image
 

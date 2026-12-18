@@ -30,3 +30,6 @@ tinyml/*.keras
 yolov8*.pt
 *.npy
 *.log
+
+# made from your own photos (not in the repo)
+detect/mydata_boxes.json

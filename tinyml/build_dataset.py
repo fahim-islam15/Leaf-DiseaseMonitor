@@ -1,5 +1,5 @@
 """Leaf crops + background crops -> tinyml/data/{train,val}/{no_leaf,healthy,diseased}/*.jpg (112x112).
-run from D:\\plant:  env\\Scripts\\python.exe tinyml\\build_dataset.py"""
+run from the repo folder:  env\\Scripts\\python.exe tinyml\\build_dataset.py"""
 import random
 import shutil
 from pathlib import Path

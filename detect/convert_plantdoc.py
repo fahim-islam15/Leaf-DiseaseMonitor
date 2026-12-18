@@ -1,5 +1,5 @@
 """Convert PlantDoc (Pascal VOC XML) to YOLO format.
-run from D:\\plant:  env\\Scripts\\python.exe detect\\convert_plantdoc.py"""
+run from the repo folder:  env\\Scripts\\python.exe detect\\convert_plantdoc.py"""
 import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path

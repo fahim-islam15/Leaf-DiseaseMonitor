@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.pt binary
+*.onnx binary
+*.tflite binary
+*.jpg binary
+*.JPG binary
+esp32cam/leaf_model.cpp linguist-generated
+docs/*.html linguist-documentation
