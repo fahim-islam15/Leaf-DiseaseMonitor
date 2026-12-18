@@ -35,7 +35,7 @@ bool tinyInit() {
   if (probe->AllocateTensors() != kTfLiteOk) { Serial.println("TinyML: AllocateTensors failed"); return false; }
   size_t need = probe->arena_used_bytes() + 4096;
   size_t freeInt = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-  uint8_t *fast = freeInt > need + 40 * 1024 ?  /* keep ~40 KB for WiFi + camera */ (uint8_t *)heap_caps_malloc(need, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : nullptr;
+  uint8_t *fast = freeInt > need + 48 * 1024 ?  /* keep ~48 KB for WiFi packets + camera */ (uint8_t *)heap_caps_malloc(need, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : nullptr;
   tinyNet = probe;
   if (fast) {
     auto *net = new tflite::MicroInterpreter(model, resolver, fast, need, &reporter);

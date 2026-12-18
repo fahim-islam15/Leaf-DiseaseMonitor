@@ -318,7 +318,7 @@ void setup() {
   s->set_hmirror(s, 1);
   setColours(false);  // tested: 'vivid' made this sensor brighter, not more colourful, so normal is the default
   if (maxFrame > FRAMESIZE_XGA) s->set_framesize(s, FRAMESIZE_XGA);  // XGA until /config says otherwise
-  tinyInit();
+  // TinyML is loaded later in loop(): after WiFi and its web servers have taken their RAM
   Serial.printf("Camera ready, max frame %s, free RAM %u bytes\n",
                 maxFrame == FRAMESIZE_XGA ? "1024x768" : maxFrame == FRAMESIZE_VGA ? "640x480" : "large",
                 (unsigned)ESP.getFreeHeap());
@@ -378,7 +378,13 @@ unsigned long lastWiFiTry = millis();
 
 unsigned long lastStatus = 0;
 
+bool tinyTried = false;
+
 void loop() {
+  if (!tinyTried && (wifiUp || millis() > 20000)) {  // WiFi servers first, then the model gets the RAM that is left
+    tinyTried = true;
+    tinyInit();
+  }
   serveUsbFrame();
   if (millis() - lastStatus > 5000) {
     lastStatus = millis();
