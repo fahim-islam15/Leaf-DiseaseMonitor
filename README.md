@@ -105,6 +105,9 @@ Your own houseplant photos: `detect/owl_boxes.py` (auto boxes with OWLv2) → `d
 
 - [@fahim-islam15](https://github.com/fahim-islam15)
 - [@abrarnabilkh1234-netizen](https://github.com/abrarnabilkh1234-netizen) (Abrar Nabil)
+- [@Adnan-Abid-Mahim](https://github.com/Adnan-Abid-Mahim) (Adnan Abid Mahim)
+- [@Jihan-26](https://github.com/Jihan-26)
+- [@mdsadikurislam59](https://github.com/mdsadikurislam59)
 
 ## License
 
