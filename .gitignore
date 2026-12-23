@@ -33,3 +33,8 @@ yolov8*.pt
 
 # made from your own photos (not in the repo)
 detect/mydata_boxes.json
+
+# small-CNN demo experiment: generated crops and the raw demo photos
+tinyml/data_demo/*/
+Project demo leafs/
+tinyml/small/

@@ -101,6 +101,28 @@ tfenv\Scripts\python tinyml\train_tiny.py         # → esp32cam\leaf_model.cpp/
 Your own houseplant photos: `detect/owl_boxes.py` (auto boxes with OWLv2) → `detect/label_mydata.py` →
 `detect/build_combined.py` → `detect/train_combined.py` (adds healthy / damaged / dry leaf classes; trained, not yet used by the server).
 
+### Small CNN experiment (branch `small-cnn`, not on the board yet)
+
+A 4-class model (no leaf / healthy / sick / dry) for the pothos demo leaves, comparing a small custom CNN
+(37.9 K params, 63 KB int8, should fit the ESP32-S3's fast internal RAM) with MobileNetV2-0.35 (415 K params, 610 KB).
+
+```powershell
+env\Scripts\python tinyml\build_demo.py            # → tinyml\data_demo\ (needs the 11 photos in "Project demo leafs\")
+tfenv\Scripts\python tinyml\train_demo.py small A  # arch: small | mnv2 ; fold: A | B (half the demo photos held out) | all
+```
+
+Results in `tinyml/demo_models/*.json`:
+
+| Model | Unseen demo photos right (A + B) | General val acc (int8) |
+|---|---|---|
+| small | 7 / 11 (all sick + dry right, all 4 healthy called sick) | 86 % / 84 % |
+| small, `BASE_CAP` | 5 / 11 | 79 % / 83 % |
+| MobileNetV2 | 4 / 11 | 86 % / 90 % |
+
+`small_all_int8.tflite` (trained on all 11 photos) is the demo model: 10 / 11, but on photos it was trained on, so not an
+unseen-leaf score. The val set has only 1 "dry" image, so macro F1 is not reliable. More photos per class, ideally from the
+ESP32 camera, are the main next step. `train_small.py` (same small CNN on the 3-class data) is written but not run yet.
+
 ## Team
 
 - [@fahim-islam15](https://github.com/fahim-islam15)

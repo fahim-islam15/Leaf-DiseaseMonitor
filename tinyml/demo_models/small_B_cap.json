@@ -1,0 +1,110 @@
+{
+ "arch": "small",
+ "fold": "B",
+ "params": 37860,
+ "tflite_bytes": 64960,
+ "base_val_int8": {
+  "acc": 0.8316,
+  "macro_f1": 0.6852,
+  "confusion": [
+   [
+    101,
+    2,
+    1,
+    4
+   ],
+   [
+    2,
+    232,
+    33,
+    5
+   ],
+   [
+    0,
+    84,
+    323,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    1
+   ]
+  ]
+ },
+ "in_quant": [
+  1.0,
+  -128
+ ],
+ "out_quant": [
+  0.00390625,
+  -128
+ ],
+ "demo_test": {
+  "photos": {
+   "03": {
+    "true": "healthy",
+    "pred": "healthy",
+    "conf": 0.966
+   },
+   "04": {
+    "true": "sick",
+    "pred": "healthy",
+    "conf": 0.989
+   },
+   "06": {
+    "true": "dry",
+    "pred": "dry",
+    "conf": 0.949
+   },
+   "09": {
+    "true": "healthy",
+    "pred": "sick",
+    "conf": 0.557
+   },
+   "10": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.971
+   },
+   "11": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.583
+   }
+  },
+  "seen_in_training": false,
+  "crops": {
+   "acc": 0.6667,
+   "macro_f1": 0.7329,
+   "confusion": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     7,
+     3,
+     0
+    ],
+    [
+     0,
+     7,
+     8,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     5
+    ]
+   ]
+  },
+  "photos_right": "4/6"
+ }
+}
