@@ -19,10 +19,7 @@ The web dashboard shows live video with a box on every leaf and the crosshair, t
 condition with care tips, the pan-tilt controls and a live side-by-side comparison of both engines. Switch between
 **Laptop GPU / ESP32 TinyML / Both**, and between **USB / WiFi** for the camera link.
 
-**Laptop GPU:** every leaf of the pothos boxed and judged (here 6 healthy, 1 not sure → plant 100 % healthy)
-![Dashboard, Laptop GPU: every leaf boxed with its health, plant health ring, leaf list](docs/img/dashboard.jpg)
-
-**ESP32 TinyML** mode, same plant
+**ESP32 TinyML** mode
 ![Dashboard, ESP32 TinyML mode](docs/img/dashboard_esp32.jpg)
 
 ## How it works
