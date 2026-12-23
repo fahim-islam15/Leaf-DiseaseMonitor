@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 742" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1010" height="742" fill="#0f1512"/>
+<text x="30" y="40" font-size="22" font-weight="700" fill="#e8efe9">Leaf Disease Monitor — <tspan fill="#3ccf6e">whole system</tspan></text>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7d9686"/></marker></defs>
+<g transform="translate(0,70)">
+<line x1="125.0" y1="98.0" x2="125.0" y2="144.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="129.0" y="116.0" font-size="11" fill="#8fa396">JPEG</text>
+<line x1="125.0" y1="218.0" x2="125.0" y2="264.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="129.0" y="236.0" font-size="11" fill="#8fa396">I2C</text>
+<line x1="125.0" y1="338.0" x2="125.0" y2="384.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="129.0" y="356.0" font-size="11" fill="#8fa396">PWM</text>
+<line x1="205.2" y1="144.0" x2="304.8" y2="98.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="226.0" y1="181.0" x2="284.0" y2="181.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="205.2" y1="218.0" x2="304.8" y2="264.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="259.0" y="236.0" font-size="11" fill="#8fa396">frame</text>
+<line x1="284.0" y1="301.0" x2="226.0" y2="301.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="259.0" y="296.0" font-size="11" fill="#8fa396">angles</text>
+<line x1="162.0" y1="218.0" x2="348.0" y2="404.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="259.0" y="306.0" font-size="11" fill="#8fa396">frame</text>
+<line x1="385.0" y1="478.0" x2="385.0" y2="524.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="389.0" y="496.0" font-size="11" fill="#8fa396">colour</text>
+<line x1="486.0" y1="61.0" x2="544.0" y2="61.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="519.0" y="56.0" font-size="11" fill="#8fa396">frames</text>
+<line x1="465.2" y1="144.0" x2="564.8" y2="98.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="519.0" y="116.0" font-size="11" fill="#8fa396">MJPEG</text>
+<line x1="645.0" y1="98.0" x2="645.0" y2="144.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="649.0" y="116.0" font-size="11" fill="#8fa396">frame</text>
+<line x1="544.0" y1="181.0" x2="486.0" y2="181.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="519.0" y="176.0" font-size="11" fill="#8fa396">servo angles</text>
+<line x1="645.0" y1="218.0" x2="645.0" y2="264.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="649.0" y="236.0" font-size="11" fill="#8fa396">locked → detect</text>
+<line x1="645.0" y1="338.0" x2="645.0" y2="384.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="649.0" y="356.0" font-size="11" fill="#8fa396">leaves + health</text>
+<line x1="722.1" y1="384.0" x2="817.9" y2="338.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="774.0" y="356.0" font-size="11" fill="#8fa396">JSON 0.7 s</text>
+<line x1="895.0" y1="338.0" x2="895.0" y2="384.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="817.9" y1="218.0" x2="722.1" y2="264.0" stroke="#5c7364" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="774.0" y="236.0" font-size="11" fill="#8fa396">models</text>
+<rect x="30" y="30" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="42" y="56" font-size="14" font-weight="600" fill="#e8efe9">Camera sensor</text><text x="42" y="75" font-size="11.5" fill="#8fa396">OV2640 / OV3660</text>
+<rect x="30" y="150" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="42" y="176" font-size="14" font-weight="600" fill="#e8efe9">ESP32-S3 firmware</text><text x="42" y="195" font-size="11.5" fill="#8fa396">esp32cam.ino</text>
+<rect x="30" y="270" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="42" y="296" font-size="14" font-weight="600" fill="#e8efe9">PCA9685 servo board</text><text x="42" y="315" font-size="11.5" fill="#8fa396">I2C · SDA 41 · SCL 42</text>
+<rect x="30" y="390" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="42" y="416" font-size="14" font-weight="600" fill="#e8efe9">Pan + tilt servos</text><text x="42" y="435" font-size="11.5" fill="#8fa396">ch 0 / ch 1 · own 5 V</text>
+<rect x="290" y="30" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="302" y="56" font-size="14" font-weight="600" fill="#e8efe9">USB cable</text><text x="302" y="75" font-size="11.5" fill="#8fa396">S / T / P / K commands</text>
+<rect x="290" y="150" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="302" y="176" font-size="14" font-weight="600" fill="#e8efe9">WiFi 2.4 GHz</text><text x="302" y="195" font-size="11.5" fill="#8fa396">video :81 · board :82</text>
+<rect x="290" y="270" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="302" y="296" font-size="14" font-weight="600" fill="#e8efe9">Tracking on the chip</text><text x="302" y="315" font-size="11.5" fill="#8fa396">track.h · leaf colours</text>
+<rect x="290" y="410" width="190" height="62" rx="12" fill="#4a3a14" stroke="#f0b43c" stroke-width="2"/><text x="302" y="436" font-size="14" font-weight="600" fill="#e8efe9">TinyML on the chip</text><text x="302" y="455" font-size="11.5" fill="#8fa396">tiny.h · pothos CNN int8</text>
+<rect x="290" y="530" width="190" height="62" rx="12" fill="#1d3b5c" stroke="#4a8fd6" stroke-width="2"/><text x="302" y="556" font-size="14" font-weight="600" fill="#e8efe9">RGB + blink LEDs</text><text x="302" y="575" font-size="11.5" fill="#8fa396">GPIO48 · GPIO2</text>
+<rect x="550" y="30" width="190" height="62" rx="12" fill="#1f4a2c" stroke="#3ccf6e" stroke-width="2"/><text x="562" y="56" font-size="14" font-weight="600" fill="#e8efe9">Frame relay</text><text x="562" y="75" font-size="11.5" fill="#8fa396">app.py · relay()</text>
+<rect x="550" y="150" width="190" height="62" rx="12" fill="#1f4a2c" stroke="#3ccf6e" stroke-width="2"/><text x="562" y="176" font-size="14" font-weight="600" fill="#e8efe9">Plant tracker</text><text x="562" y="195" font-size="11.5" fill="#8fa396">framer.py · find / lock / follow</text>
+<rect x="550" y="270" width="190" height="62" rx="12" fill="#4a3a14" stroke="#f0b43c" stroke-width="2"/><text x="562" y="296" font-size="14" font-weight="600" fill="#e8efe9">Leaf finder + health</text><text x="562" y="315" font-size="11.5" fill="#8fa396">plant_leaves.py · pothos CNN</text>
+<rect x="550" y="390" width="190" height="62" rx="12" fill="#1f4a2c" stroke="#3ccf6e" stroke-width="2"/><text x="562" y="416" font-size="14" font-weight="600" fill="#e8efe9">Results + API</text><text x="562" y="435" font-size="11.5" fill="#8fa396">app.py · /api/*</text>
+<rect x="800" y="150" width="190" height="62" rx="12" fill="#3a3f44" stroke="#9aa7b0" stroke-width="2"/><text x="812" y="176" font-size="14" font-weight="600" fill="#e8efe9">Training (offline)</text><text x="812" y="195" font-size="11.5" fill="#8fa396">server/ · tinyml/ · detect/</text>
+<rect x="800" y="270" width="190" height="62" rx="12" fill="#3b2350" stroke="#b77ae6" stroke-width="2"/><text x="812" y="296" font-size="14" font-weight="600" fill="#e8efe9">Web page</text><text x="812" y="315" font-size="11.5" fill="#8fa396">server/show.html</text>
+<rect x="800" y="390" width="190" height="62" rx="12" fill="#3b2350" stroke="#b77ae6" stroke-width="2"/><text x="812" y="416" font-size="14" font-weight="600" fill="#e8efe9">You / audience</text><text x="812" y="435" font-size="11.5" fill="#8fa396">any browser</text>
+</g>
+<rect x="30" y="702" width="12" height="12" rx="3" fill="#1d3b5c" stroke="#4a8fd6"/><text x="48" y="713" font-size="12" fill="#8fa396">ESP32 board</text>
+<rect x="148" y="702" width="12" height="12" rx="3" fill="#1f4a2c" stroke="#3ccf6e"/><text x="166" y="713" font-size="12" fill="#8fa396">Laptop / server</text>
+<rect x="298" y="702" width="12" height="12" rx="3" fill="#4a3a14" stroke="#f0b43c"/><text x="316" y="713" font-size="12" fill="#8fa396">AI model</text>
+<rect x="392" y="702" width="12" height="12" rx="3" fill="#3b2350" stroke="#b77ae6"/><text x="410" y="713" font-size="12" fill="#8fa396">Web page</text>
+<rect x="486" y="702" width="12" height="12" rx="3" fill="#3a3f44" stroke="#9aa7b0"/><text x="504" y="713" font-size="12" fill="#8fa396">Data / training</text>
+</svg>

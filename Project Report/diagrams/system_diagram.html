@@ -1,0 +1,190 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Disease System – How it works</title><style>
+:root{--bg:#0f1512;--card:#18211c;--line:#2a372f;--txt:#e8efe9;--mut:#8fa396;--ok:#3ccf6e}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:18px 26px 6px}h1{margin:0;font-size:24px}h1 span{color:var(--ok)}header p{color:var(--mut);margin:6px 0 0;max-width:980px;line-height:1.5}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:14px 26px}nav button{background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+nav button.on{background:var(--ok);color:#06200f;font-weight:700;border-color:var(--ok)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;padding:0 26px 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+#intro{color:var(--mut);margin:0 0 10px;line-height:1.5}svg{width:100%;height:auto;display:block}
+.node{cursor:pointer}.node rect{rx:12;stroke-width:2;transition:all .15s}.node:hover rect{filter:brightness(1.35)}.node.sel rect{stroke:#fff;stroke-width:3}
+.node text{pointer-events:none;fill:var(--txt);font-size:14px;font-weight:600}.node text.sub{fill:var(--mut);font-size:11.5px;font-weight:400}
+.edge{stroke:#5c7364;stroke-width:1.8;fill:none}.elabel{fill:var(--mut);font-size:11px}
+#info h2{margin:0 0 4px;font-size:19px}#info .tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:99px;margin-bottom:10px}
+#info h4{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+#info code{display:block;background:#0b100d;border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin:5px 0;font-size:12.5px;color:#bfe8cb;white-space:pre-wrap;word-break:break-word}
+#info p{line-height:1.55;margin:0}#info ul{margin:0;padding-left:18px;line-height:1.6;color:#d4ddd6}.hint{color:var(--mut)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>🌿 Leaf Disease System — <span>how it works</span></h1>
+<p>An ESP32-S3 camera on a <b>pan-tilt mount (2 servos on a PCA9685)</b> looks at a pothos plant. It <b>finds the plant, turns until the crosshair is on the leaves and locks</b>; then the <b>laptop GPU boxes every leaf and judges each one</b> (healthy / sick / dry), or the <b>TinyML model on the ESP32 chip</b> gives an answer with no laptop at all. If the plant moves, it tracks it again. Pick a diagram, then <b>click any block</b> to see its code and what it does.</p></header>
+<nav id="tabs"></nav>
+<main><div class="card"><p id="intro"></p><svg id="svg"></svg>
+<div class="legend"><span><i style="background:#1d3b5c"></i>ESP32 board</span><span><i style="background:#1f4a2c"></i>Laptop / server</span><span><i style="background:#4a3a14"></i>AI model</span><span><i style="background:#3b2350"></i>Web page</span><span><i style="background:#3a3f44"></i>Data / training</span></div></div>
+<div class="card" id="info"><h2>Click a block</h2><p class="hint">Each block shows its code file and functions, and a short explanation.</p></div></main>
+<script>
+const C={esp:['#1d3b5c','#4a8fd6'],srv:['#1f4a2c','#3ccf6e'],ai:['#4a3a14','#f0b43c'],web:['#3b2350','#b77ae6'],data:['#3a3f44','#9aa7b0']};
+const TAG={esp:'ESP32 board',srv:'Laptop / server',ai:'AI model',web:'Web page',data:'Data / training'};
+const W=190,H=62;
+const D=[
+{id:'overview',name:'1 · Whole system',intro:'The big picture: the board with its camera, servos and TinyML; the laptop with the plant tracker and the leaf disease models; and how pictures, servo angles and answers travel between them.',
+ n:[['cam',30,30,'Camera sensor','OV2640 / OV3660','esp'],['fw',30,150,'ESP32-S3 firmware','esp32cam.ino','esp'],['pca',30,270,'PCA9685 servo board','I2C · SDA 41 · SCL 42','esp'],['servo',30,390,'Pan + tilt servos','ch 0 / ch 1 · own 5 V','esp'],
+  ['usb',290,30,'USB cable','S / T / P / K commands','esp'],['wifi',290,150,'WiFi 2.4 GHz','video :81 · board :82','esp'],['etrack',290,270,'Tracking on the chip','track.h · leaf colours','esp'],['tiny',290,410,'TinyML on the chip','tiny.h · pothos CNN int8','ai'],['led',290,530,'RGB + blink LEDs','GPIO48 · GPIO2','esp'],
+  ['relay',550,30,'Frame relay','app.py · relay()','srv'],['track',550,150,'Plant tracker','framer.py · find / lock / follow','srv'],['leaves',550,270,'Leaf finder + health','plant_leaves.py · pothos CNN','ai'],['api',550,390,'Results + API','app.py · /api/*','srv'],
+  ['train',800,150,'Training (offline)','server/ · tinyml/ · detect/','data'],['page',800,270,'Web page','server/show.html','web'],['user',800,390,'You / audience','any browser','web']],
+ e:[['cam','fw','JPEG'],['fw','pca','I2C'],['pca','servo','PWM'],['fw','usb',''],['fw','wifi',''],['fw','etrack','frame'],['etrack','pca','angles'],['fw','tiny','frame'],['tiny','led','colour'],
+  ['usb','relay','frames'],['wifi','relay','MJPEG'],['relay','track','frame'],['track','wifi','servo angles'],['track','leaves','locked → detect'],['leaves','api','leaves + health'],['api','page','JSON 0.7 s'],['page','user',''],['train','leaves','models']]},
+{id:'esp',name:'2 · ESP32 firmware',intro:'What runs on the ESP32-S3 board: start-up, the main loop, the servos and on-chip tracking, the two little web servers and the USB command handler.',
+ n:[['setup',30,30,'setup()','runs once at power-on','esp'],['caminit',30,140,'Camera init','XGA, 2 buffers in PSRAM','esp'],['sinit',30,250,'servoInit()','find PCA9685, go home','esp'],['wifiinit',30,360,'loadWiFi + connectWiFi','saved network first','esp'],['tinit',30,470,'tinyInit()','load pothos model (later)','ai'],
+  ['loop',290,30,'loop()','runs forever','esp'],['supd',290,140,'servoUpdate()','smooth moves 150°/s','esp'],['tstep',290,250,'trackStep()','track · lock · follow','esp'],['usbserve',290,360,'serveUsbFrame()','USB commands','esp'],['autotiny',290,470,'Auto TinyML','when USB idle + not tracking','ai'],
+  ['wifimgr',550,30,'WiFi manager','retry every 60 s','esp'],['stream',550,140,'Video server :81','GET /stream','esp'],['tinysrv',550,250,'Board server :82','/tiny /set /wifi /servo /track','esp'],['send',550,470,'takeAndSend()','POST /predict','esp'],
+  ['cfg',810,30,'fetchConfig()','GET /config','esp'],['grab',810,250,'grab()','one camera frame (shared)','esp'],['prefs',810,400,'Preferences (flash)','saved WiFi','data']],
+ e:[['setup','caminit',''],['caminit','sinit',''],['sinit','wifiinit',''],['wifiinit','tinit','after WiFi'],['setup','loop','then'],
+  ['loop','supd','each loop'],['supd','tstep',''],['tstep','usbserve',''],['usbserve','autotiny',''],['autotiny','send','every 60 s'],
+  ['loop','wifimgr',''],['wifimgr','stream','on connect'],['wifimgr','cfg',''],['tinysrv','tstep','/track'],['tinysrv','prefs','/wifi'],['stream','grab',''],['send','grab','']]},
+{id:'tracking',name:'3 · Pan-tilt tracking',intro:'The tracking cycle (laptop CPU tracker, or the same rules on the ESP32): find the plant, turn until the crosshair is on the middle of the leaves, lock and let disease detection work; if the plant moves away from where it was, track it again.',
+ n:[['p_frame',30,30,'Camera frame','after the servos stopped','esp'],['p_mask',260,30,'Leaf colour mask','trained table · 160×120','ai'],['p_blob',490,30,'Plant = biggest blob','+ big leaves next to it','ai'],['p_aim',720,30,'Aim point','centre of the leaf pixels','ai'],
+  ['p_state',720,170,'Search → Track → Lock','framer.py · step()','srv'],['p_learn',490,170,'Direction check','closer after a turn? else flip','srv'],['p_move',260,170,'Servo command','WiFi :82/servo · USB P','srv'],['p_servo',30,170,'PCA9685 + servos','limits · 150°/s','esp'],
+  ['p_lock',720,320,'Locked','servos still','srv'],['p_detect',490,320,'Disease detection','live + 1 saved photo','ai'],['p_moved',260,320,'Plant moved?','vs. its place at the lock','srv'],['p_pause',30,320,'Detection paused','while the camera turns','srv']],
+ e:[['p_frame','p_mask',''],['p_mask','p_blob',''],['p_blob','p_aim',''],['p_aim','p_state',''],['p_state','p_learn','after a move'],['p_learn','p_move',''],['p_move','p_servo',''],['p_servo','p_frame','camera turns'],
+  ['p_state','p_lock','crosshair on leaves'],['p_lock','p_detect',''],['p_lock','p_moved','keep watching'],['p_moved','p_state','yes: track again'],['p_state','p_pause','turning']]},
+{id:'tiny',name:'4 · TinyML on the chip',intro:'Step by step, how the ESP32 turns one camera picture into "no leaf / healthy / sick / dry" by itself — no laptop involved.',
+ n:[['t_fb',30,40,'JPEG frame','1024×768 from camera','esp'],['t_dec',260,40,'Decode at 1/4 size','jpg2rgb565 → 256×192','esp'],['t_crop',490,40,'Centre square 69 %','sampled to 96×96','esp'],['t_q',720,40,'Quantize to int8','value = pixel − 128','ai'],
+  ['t_net',720,200,'Pothos small CNN','TFLite Micro · 38 K params','ai'],['t_arena',720,350,'Tensor arena','77 KB in fast internal RAM','data'],['t_out',490,200,'4 output scores','int8 → probability','ai'],['t_pick',260,200,'Pick the best class','≥ 60 % = sure','ai'],
+  ['t_led',30,200,'RGB LED','green / red / orange / blue','esp'],['t_rep',260,350,'Report the answer','USB TINY line · :82/tiny','esp'],['t_srv',490,350,'Server tiny_record()','card on the web page','srv']],
+ e:[['t_fb','t_dec',''],['t_dec','t_crop',''],['t_crop','t_q',''],['t_q','t_net','input tensor'],['t_arena','t_net','memory'],['t_net','t_out',''],['t_out','t_pick',''],['t_pick','t_led',''],['t_pick','t_rep',''],['t_rep','t_srv','']]},
+{id:'leaves',name:'5 · Leaf disease (laptop)',intro:'How the laptop finds every leaf of the plant, judges each one, and builds the plant summary and leaf cards.',
+ n:[['l_frame',30,30,'Camera frame','live, snap, upload or board photo','esp'],['l_yolo',250,30,'Leaf detector (YOLOv8s)','640 + 1024 px · conf 0.1','ai'],['l_nms',470,30,'NMS','merge overlapping boxes','ai'],['l_check',690,30,'Leaf check','leaf colour ≥ 20 % · size ≥ 1 %','ai'],
+  ['l_crop',690,170,'Square crop per leaf','1.1 × the box','ai'],['l_cnn',470,170,'Pothos small CNN','healthy / sick / dry','ai'],['l_status',250,170,'Leaf status','≥ 60 % sure, else unsure','srv'],['l_sum',30,170,'Plant summary','health % · verdict','srv'],
+  ['l_rec',30,320,'Record → page + history','boxed photo · leaf cards','srv'],['l_fb',470,320,'PlantDoc detector','fallback without PyTorch','ai']],
+ e:[['l_frame','l_yolo',''],['l_yolo','l_nms',''],['l_nms','l_check',''],['l_check','l_crop','leaves'],['l_crop','l_cnn',''],['l_cnn','l_status',''],['l_status','l_sum',''],['l_sum','l_rec',''],['l_fb','l_rec','other plants']]},
+{id:'server',name:'6 · Server + web page',intro:'Inside the FastAPI server: how frames come in (USB or WiFi), the tracker thread, which brain analyses the picture, and how the page stays live.',
+ n:[['s_usb',30,30,'usb_relay()','COM4: S / T / P / K','srv'],['s_wifi',30,140,'relay()','MJPEG from :81','srv'],['s_link',30,250,'board_link()','board status from :82','srv'],['s_pred',30,360,'POST /predict','photo every 60 s','srv'],
+  ['s_live',290,140,'live{} state','latest frame + TinyML','data'],['s_track',290,30,'Tracker thread','framer.run()','srv'],['s_auto',290,250,'auto_detect()','paused while turning','srv'],['s_snap',290,360,'Snap / Upload','/api/snap · /api/upload','srv'],
+  ['s_af',550,250,'analyse_frame()','leaves_record() · TinyML · Both','ai'],['s_hist',810,360,'history','last 50 photos','data'],['s_state',550,140,'GET /api/state','everything as JSON','srv'],['s_mjpg',550,30,'GET /live.mjpg','video to browsers','srv'],
+  ['s_page',810,140,'show.html','polls every 0.7 s','web'],['s_ui',810,30,'Buttons','mode · link · track · servos','web']],
+ e:[['s_usb','s_live',''],['s_wifi','s_live',''],['s_link','s_live',''],['s_live','s_track',''],['s_live','s_auto',''],['s_auto','s_af',''],['s_snap','s_af',''],['s_pred','s_af',''],['s_af','s_hist',''],['s_hist','s_state',''],['s_live','s_mjpg',''],['s_state','s_page',''],['s_mjpg','s_page',''],['s_ui','s_state','POST /api/*']]},
+{id:'train',name:'7 · Training the models',intro:'Done once on the laptop, before the demo: which data went in, which scripts trained the models, and where each model ends up.',
+ n:[['d_refs',30,30,'Reference photos','8 phone photos of the plant','data'],['d_noplant',30,140,'ESP32 no-plant frames','tracking_refs/esp_no_plant','data'],['d_demo',30,250,'Demo photos','11 pothos photos, labelled','data'],['d_pd',30,360,'PlantDoc + your photos','boxes · houseplants','data'],
+  ['d_lut',280,80,'train_leaf_colour.py','leaf colour table','data'],['d_build',280,250,'build_demo.py','crops, ESP32-camera look','data'],['d_comb',280,360,'train_combined.py','YOLOv8s · 32 classes','ai'],
+  ['d_npy',530,30,'leaf_lut.npy / leaf_lut.h','laptop + ESP32 trackers','srv'],['d_train',530,250,'train_demo.py','small CNN · all 11 photos','ai'],['d_det',530,360,'leaf_detector.pt','boxes the leaves','srv'],
+  ['d_tfl',790,200,'pothos_cnn_int8.tflite','65 KB · laptop health','ai'],['d_hdr',790,320,'leaf_model.cpp','compiled into firmware','esp']],
+ e:[['d_refs','d_lut',''],['d_noplant','d_lut','not plant'],['d_lut','d_npy',''],['d_demo','d_build',''],['d_build','d_train',''],['d_train','d_tfl','int8'],['d_tfl','d_hdr','same model'],['d_pd','d_comb',''],['d_comb','d_det','best.pt']]}
+];
+const I={
+cam:{t:'Camera sensor',f:['esp32cam/esp32cam.ino  setup() → camera_config_t','esp32cam/esp32cam.ino  setColours()'],w:'The OV camera on the ESP32-S3-CAM takes JPEG pictures (1024×768). The board mounts it upside down, so the code flips it. It sits on the tilt bracket of the pan-tilt mount.'},
+fw:{t:'ESP32-S3 firmware',f:['esp32cam/esp32cam.ino  (the sketch)','esp32cam/servo.h  (PCA9685 servos)','esp32cam/track.h  (tracking on the chip)','esp32cam/tiny.h  (TinyML)'],w:'The program on the board. It owns the camera, answers USB commands, streams video over WiFi, drives the servos through the PCA9685, can track the plant by itself, runs the TinyML model and drives the LEDs. Built with arduino-cli for ESP32-S3, PSRAM = OPI.'},
+tiny:{t:'TinyML on the chip',f:['esp32cam/tiny.h  tinyInit() · tinyRun()','esp32cam/leaf_model.cpp  (65 KB int8 model)'],w:'The pothos small CNN (96×96 input, int8) runs on the ESP32 with TensorFlow Lite Micro and says no leaf / healthy / sick / dry for the centre of the picture, in about 2.2 s. Same model as the laptop uses per leaf; the board matches the laptop within 1 %.'},
+led:{t:'RGB + blink LEDs',f:['esp32cam/tiny.h  tinyLed()','esp32cam/esp32cam.ino  setHandler()  (/set?led=)'],w:'The RGB LED on GPIO48 shows the answer: green = healthy, red = sick, orange = dry, blue = no leaf, yellow = unsure. GPIO2 blinks every time the chip runs the model.'},
+etrack:{t:'Tracking on the chip',f:['esp32cam/track.h  trackStep() · plantGroup() · learnAxis()','esp32cam/leaf_lut.h  (trained leaf colours)'],w:'The ESP32 can track the plant without the laptop: it finds the leaf-coloured cells in a small copy of each frame, aims at their centre, turns the servos, locks when the crosshair is on the leaves and follows when the plant moves. Same rules as the laptop tracker.'},
+usb:{t:'USB cable',f:['esp32cam/esp32cam.ino  serveUsbFrame()','server/app.py  usb_relay()'],w:'Serial over USB (COM4). S = send a frame, T = TinyML + frame, P<pan> <tilt> = move the servos, K = tracking on/off, Q = look for the servo board, W = save WiFi. Video over USB can stall when the servos move, so WiFi is the usual link.'},
+wifi:{t:'WiFi 2.4 GHz',f:['esp32cam/esp32cam.ino  connectWiFi() · startStream() · startTinyServer()'],w:'Port 81 streams MJPEG video; port 82 gives the board status (TinyML, servos, tracking) and takes mode / LED / WiFi / servo / tracking commands. The network must be 2.4 GHz.'},
+pca:{t:'PCA9685 servo board',f:['esp32cam/servo.h  pcaFind() · pcaStart() · servoWrite()','docs/pca9685_wiring.svg'],w:'A 16-channel servo driver on I2C (SDA GPIO 41, SCL GPIO 42, address 0x40; the firmware also finds it with SDA/SCL swapped). It makes the 50 Hz servo pulses; the servos get power from their own 5 V supply on its screw terminal.'},
+servo:{t:'Pan + tilt servos',f:['esp32cam/servo.h  servoGoto() · servoUpdate()'],w:'Pan on channel 0 (20–160°), tilt on channel 1 (0–180°). They move smoothly at 150°/s and start at the home angle pan 75°, tilt 60°.'},
+relay:{t:'Frame relay',f:['server/app.py  relay() · usb_relay() · use_wifi()'],w:'One background thread keeps the newest camera frame, read over WiFi (MJPEG) or USB. Every browser, the tracker and the AI share that one frame.'},
+track:{t:'Plant tracker',f:['server/framer.py  Framer.step() · find_plant() · learn_direction() · lock_on()','server/app.py  send_servo()'],w:'Finds the plant with the trained leaf colours, turns the servos until the crosshair is on the middle of the leaves, then locks: servos still, disease detection runs. If the plant moves away from where it was at the lock, it tracks again. It learns the servo directions itself. Can also hand tracking to the ESP32.'},
+leaves:{t:'Leaf finder + health',f:['server/plant_leaves.py  PlantLeaves','server/pothos.py  PothosCNN','server/leaf_detector.pt · server/pothos_cnn_int8.tflite'],w:'Boxes every leaf (YOLOv8s trained on PlantDoc + your houseplants, checked with the trained leaf colours) and judges each leaf with the pothos small CNN: healthy / sick / dry. About 60–80 ms per frame on the GPU.'},
+api:{t:'Results + API',f:['server/app.py  leaves_record() · state()  GET /api/state · record()'],w:'Each analysis becomes a record: boxed photo, one crop per leaf, a plant summary (healthy / sick / unsure counts, verdict, health %). The last 50 are kept as history.'},
+train:{t:'Training (offline)',f:['server/train_leaf_colour.py','tinyml/build_demo.py · tinyml/train_demo.py  (branch small-cnn)','detect/train_combined.py'],w:'All models were trained on this laptop before the demo: the leaf colour table from reference photos, the pothos CNN from 11 demo photos, the leaf detector from PlantDoc + your houseplant photos. See diagram 7.'},
+page:{t:'Web page',f:['server/show.html','server/app.py  show()  GET /show'],w:'The dashboard: live video with leaf boxes and the crosshair, plant health ring, leaf lists with care tips, the pan-tilt panel (Track plant, arrows, Auto-calibrate), the GPU vs TinyML table and history.'},
+user:{t:'You / audience',f:['http://localhost:8000/show','http://<laptop IP>:8000/show  (same WiFi)'],w:'Open the page in any browser. Press Track plant, switch Laptop GPU / ESP32 TinyML / Both, switch the camera link, snap or upload a photo.'},
+setup:{t:'setup()',f:['esp32cam/esp32cam.ino  setup()'],w:'Runs once at power-on: serial, camera, servo board (servos to the home angle), saved WiFi. TinyML is loaded later, after the WiFi servers took their memory.'},
+caminit:{t:'Camera init',f:['esp32cam/esp32cam.ino  setup()  (camera_config_t)'],w:'ESP32-S3-EYE pin layout, 2 frame buffers in PSRAM, 1024×768 (XGA), image flipped (vflip + hmirror). Falls back to VGA if memory is short.'},
+sinit:{t:'servoInit()',f:['esp32cam/servo.h  servoInit() · pcaFind()'],w:'Scans the I2C bus for the PCA9685 (both ways round), sets it to 50 Hz and moves both servos to the home angle. If the board is missing it keeps looking every 10 s.'},
+tinit:{t:'tinyInit()',f:['esp32cam/tiny.h  tinyInit()'],w:'Loads the pothos model, builds the TensorFlow Lite Micro interpreter and puts its 77 KB working memory in fast internal RAM.'},
+wifiinit:{t:'loadWiFi + connectWiFi',f:['esp32cam/esp32cam.ino  loadWiFi() · connectWiFi()'],w:'Reads the WiFi saved from the web page, then tries the saved network and the two built-in ones. Connecting never blocks the camera.'},
+loop:{t:'loop()',f:['esp32cam/esp32cam.ino  loop()'],w:'Repeats forever: move the servos a step, run on-chip tracking if on, answer USB commands, run TinyML when idle, keep WiFi alive, refresh settings and send a photo every interval.'},
+supd:{t:'servoUpdate()',f:['esp32cam/servo.h  servoUpdate() · stepTo()'],w:'Moves both servos a little towards their goal on every loop (150°/s), so the picture does not shake. Writes the pulse widths to the PCA9685.'},
+tstep:{t:'trackStep()',f:['esp32cam/track.h  trackStep() · plantGroup() · learnAxis()'],w:'On-chip tracking: 1/8-size decode, trained leaf colours per pixel, biggest group of leaf cells, aim at their centre, turn, lock, follow when the plant moves. Also checks the turning direction and flips a reversed servo.'},
+usbserve:{t:'serveUsbFrame()',f:['esp32cam/esp32cam.ino  serveUsbFrame()'],w:'One-letter commands from USB: S frame, T TinyML + frame, P servos, K tracking, Q servo board scan, C colour check, W WiFi, g/r/b/y/o LED. Frequent log lines are only sent while a PC is reading USB.'},
+autotiny:{t:'Auto TinyML',f:['esp32cam/esp32cam.ino  loop()  (tinyEnabled block)','esp32cam/tiny.h  tinyRun()'],w:'Standalone mode: when the PC is not asking over USB and the board is not tracking, it checks a frame by itself and lights the LED. Paused in GPU mode.'},
+stream:{t:'Video server :81',f:['esp32cam/esp32cam.ino  streamHandler() · startStream()'],w:'A never-ending MJPEG stream. The laptop reads it once and shares it with every browser.'},
+tinysrv:{t:'Board server :82',f:['esp32cam/esp32cam.ino  tinyHandler() /tiny · setHandler() /set · wifiHandler() /wifi · servoHandler() /servo · trackHandler() /track'],w:'/tiny gives TinyML, servo and tracking status as JSON; /set changes mode and LED; /wifi saves a network; /servo moves the servos; /track switches on-chip tracking.'},
+cfg:{t:'fetchConfig()',f:['esp32cam/esp32cam.ino  fetchConfig()','server/app.py  get_config()'],w:'Asks the laptop for interval, threshold and frame size; the laptop learns the board\'s IP from it.'},
+send:{t:'takeAndSend()',f:['esp32cam/esp32cam.ino  takeAndSend()','server/app.py  predict()  POST /predict'],w:'Every interval (60 s) the board posts a photo with the API key; the laptop analyses it like a live frame and adds it to the history.'},
+wifimgr:{t:'WiFi manager',f:['esp32cam/esp32cam.ino  loop() · connectWiFi()'],w:'Retries every 60 s if WiFi drops; on connect it starts the two web servers and fetches the settings.'},
+grab:{t:'grab()',f:['esp32cam/esp32cam.ino  grab()'],w:'Gets one frame from the camera driver, retrying while it is busy. Video, USB, tracking, TinyML and uploads all share the camera through this.'},
+prefs:{t:'Preferences (flash)',f:['esp32cam/esp32cam.ino  saveWiFi()'],w:'Key-value store in flash: the WiFi typed on the web page survives power-off.'},
+p_frame:{t:'Camera frame',f:['server/framer.py  Framer.step()'],w:'Only a frame taken after the servos stopped and the picture settled is used, so the plant position is not blurred.'},
+p_mask:{t:'Leaf colour mask',f:['server/framer.py  leaf_mask()','server/train_leaf_colour.py'],w:'Every pixel\'s colour is looked up in a table trained on reference photos of the plant (made to look like the ESP32 camera) and frames without a plant. On unseen photos its aim lands a median 5.5 % from the true leaf middle (old hand-made rule: 12.8 %).'},
+p_blob:{t:'Plant = biggest blob',f:['server/framer.py  find_plant()'],w:'The biggest leaf-coloured area, plus big areas right next to it (leaves that don\'t touch). Small specks elsewhere are ignored.'},
+p_aim:{t:'Aim point',f:['server/framer.py  find_plant()'],w:'The centre of the leaf pixels: where the crosshair should be. Long trailing leaves don\'t pull it away like a box centre would.'},
+p_state:{t:'Search → Track → Lock',f:['server/framer.py  Framer.step()'],w:'No plant: search a grid around the home angle. Plant off the crosshair: turn 45 % of the error per step. Crosshair within 4 % of the leaf middle on two frames: lock.'},
+p_learn:{t:'Direction check',f:['server/framer.py  learn_direction()'],w:'After each turn the plant should come closer to the crosshair. If two turns in a row don\'t, that servo turns the other way round on this mount: its direction is flipped and saved. If neither direction moves the picture, the servo is reported and left out.'},
+p_move:{t:'Servo command',f:['server/framer.py  move()','server/app.py  send_servo()'],w:'Over WiFi: GET :82/servo?pan=&tilt=; over USB: P<pan> <tilt>. Angles stay inside the limits; steps under 0.6° are skipped (a servo would only buzz).'},
+p_servo:{t:'PCA9685 + servos',f:['esp32cam/servo.h'],w:'The board moves the servos smoothly to the new angles; the tracker waits until they stopped before it looks again.'},
+p_lock:{t:'Locked',f:['server/framer.py  lock_on()'],w:'Servos still. The tracker remembers where the leaves were at this moment and only watches whether the plant moves away from there.'},
+p_detect:{t:'Disease detection',f:['server/app.py  auto_detect() · framed_detection() · leaves_record()'],w:'While locked, live detect boxes every leaf and judges it; one result is saved to the photo history at each lock.'},
+p_moved:{t:'Plant moved?',f:['server/framer.py  Framer.step()  (locked branch)'],w:'Two frames in a row with the leaves more than 8 % away from their place at the lock = the plant moved: track it again. Small wobbles are ignored.'},
+p_pause:{t:'Detection paused',f:['server/app.py  auto_detect()  (detect_paused)'],w:'While the camera turns the pictures are blurred, so live disease detection waits until it is locked again.'},
+t_fb:{t:'JPEG frame',f:['esp32cam/esp32cam.ino  grab()'],w:'The camera hands over a compressed JPEG, usually 1024×768.'},
+t_dec:{t:'Decode at 1/4 size',f:['esp32cam/tiny.h  tinyRun()  → jpg2rgb565(..., JPG_SCALE_4X)'],w:'The JPEG decoder shrinks while decoding: 1024×768 becomes 256×192 (RGB565, little-endian). About 0.56 s.'},
+t_crop:{t:'Centre square 69 %',f:['esp32cam/tiny.h  tinyRun()'],w:'The centred square of 69 % of the short side, sampled to 96×96: the same view the model was tested on (80 % square → 112 px → centre 96 px).'},
+t_q:{t:'Quantize to int8',f:['esp32cam/tiny.h  tinyRun()','esp32cam/leaf_model.h  LEAF_IN_SCALE / LEAF_IN_ZERO'],w:'Each colour value 0–255 becomes −128…127: the model works with whole numbers, 4× smaller and faster.'},
+t_net:{t:'Pothos small CNN',f:['tinyml/train_demo.py  (branch small-cnn)','esp32cam/leaf_model.cpp'],w:'A small depthwise-separable CNN: 37,860 parameters, 65 KB. Trained on 11 photos of the plant plus PlantDoc and houseplant crops. About 1.7 s per run on the chip.'},
+t_arena:{t:'Tensor arena',f:['esp32cam/tiny.h  tinyInit()'],w:'The layers\' working memory: 77 KB, in the fast internal RAM.'},
+t_out:{t:'4 output scores',f:['esp32cam/tiny.h  tinyRun()  (LEAF_OUT_SCALE / ZERO)'],w:'Four probabilities: no leaf, healthy, sick, dry.'},
+t_pick:{t:'Pick the best class',f:['esp32cam/tiny.h  tinyRun()','server/app.py  tiny_record()'],w:'The highest score wins; below 60 % it counts as unsure (yellow).'},
+t_led:{t:'RGB LED',f:['esp32cam/tiny.h  tinyLed()'],w:'The answer shows on the board right away, with no laptop.'},
+t_rep:{t:'Report the answer',f:['esp32cam/esp32cam.ino  serveUsbFrame()  ("TINY ...") · tinyHandler()  (/tiny)'],w:'Over USB the answer comes before the frame; over WiFi the laptop reads /tiny every 0.3 s, with decode and model times.'},
+t_srv:{t:'Server tiny_record()',f:['server/app.py  tiny_record() · analyse_frame()'],w:'Turns the chip\'s answer into a record like the GPU\'s, for the page and the side-by-side table.'},
+l_frame:{t:'Camera frame',f:['server/app.py  analyse_frame() · predict() · snap() · upload()'],w:'The newest live frame (when locked), a snapped or uploaded photo, or the board\'s timed photo.'},
+l_yolo:{t:'Leaf detector (YOLOv8s)',f:['server/plant_leaves.py  PlantLeaves.boxes()','server/leaf_detector.pt'],w:'YOLOv8s trained on PlantDoc + your houseplant photos, run at 640 and 1024 px with a low confidence (0.1) so it also boxes the pale pothos leaves. Only its boxes are used: it has no pothos class.'},
+l_nms:{t:'NMS',f:['server/predictor.py  _nms()'],w:'Overlapping boxes (IoU > 0.45) are merged into the surest one.'},
+l_check:{t:'Leaf check',f:['server/plant_leaves.py  PlantLeaves.boxes()','server/framer.py  leaf_mask()'],w:'A box is kept when at least 20 % of it has leaf colour (the trained table) and it covers at least 1 % of the picture. This removes boxes on the background. On a real frame: 6 leaves boxed (PlantDoc only: 3), none on empty-room frames.'},
+l_crop:{t:'Square crop per leaf',f:['server/plant_leaves.py  PlantLeaves.__call__()'],w:'A square of 1.1 × the leaf box around each leaf, like the training crops.'},
+l_cnn:{t:'Pothos small CNN',f:['server/pothos.py  PothosCNN','server/pothos_cnn_int8.tflite'],w:'Judges each leaf: healthy, sick (spots / yellowing) or dry, averaged over 5 centred crops. The box is already a leaf, so only these three are compared. Weak point: it can call healthy leaves sick.'},
+l_status:{t:'Leaf status',f:['server/app.py  leaves_record()'],w:'Healthy (green) or sick / dry (red) when at least 60 % sure, otherwise unsure (yellow).'},
+l_sum:{t:'Plant summary',f:['server/app.py  leaves_record()'],w:'All leaves = one plant: counts, a verdict such as "Sick (spots / yellowing) on 1 of 6 leaves", and health % = healthy ÷ (healthy + sick).'},
+l_rec:{t:'Record → page + history',f:['server/app.py  leaves_record() · public()'],w:'Boxed photo, one crop per leaf for the leaf cards, the summary and pothos care tips on the page.'},
+l_fb:{t:'PlantDoc detector',f:['server/predictor.py  LeafAnalyzer','server/detector.pt'],w:'The original detector that names plant + disease for PlantDoc crops (tomato, potato, apple…). Used when PyTorch / Ultralytics are not installed.'},
+s_usb:{t:'usb_relay()',f:['server/app.py  usb_relay()'],w:'Opens COM4 without resetting the board, asks for frames (S or T), passes on servo (P) and tracking (K) commands and reads TINY / SERVO / TRK lines.'},
+s_wifi:{t:'relay()',f:['server/app.py  relay()'],w:'Reads the MJPEG stream from :81 and keeps the newest frame; falls back to USB when WiFi is not chosen.'},
+s_link:{t:'board_link()',f:['server/app.py  board_link()'],w:'Every 0.3 s reads :82/tiny (TinyML, servo board, on-chip tracking) and sends the mode and LED colour.'},
+s_pred:{t:'POST /predict',f:['server/app.py  predict()'],w:'The board\'s timed photo (needs the API key), analysed with every leaf and its health, saved to history.'},
+s_live:{t:'live{} state',f:['server/app.py  live = {...} · put_frame()'],w:'Newest frame, TinyML answer, mode, camera link, Live detect on/off, board status.'},
+s_track:{t:'Tracker thread',f:['server/framer.py  Framer.run() · step()','server/app.py  servo_frame() · servo_engine()'],w:'Runs the find → track → lock → follow cycle about 7 times a second on the newest frame and sends servo angles to the board.'},
+s_auto:{t:'auto_detect()',f:['server/app.py  auto_detect()'],w:'Live detect: analyses the newest frame about twice a second, but waits while the tracker is turning the camera.'},
+s_snap:{t:'Snap / Upload',f:['server/app.py  snap() · upload()'],w:'Analyse the current frame once, or a photo from your computer; both go to history.'},
+s_af:{t:'analyse_frame()',f:['server/app.py  analyse_frame() · leaves_record()'],w:'GPU mode: every leaf with its health; TinyML mode: the chip\'s answer; Both: the GPU result with the chip\'s answer attached.'},
+s_hist:{t:'history',f:['server/app.py  history = deque(maxlen=50)'],w:'The last 50 analysed photos with images and leaf crops, kept in memory.'},
+s_state:{t:'GET /api/state',f:['server/app.py  state()'],w:'Everything the page needs in one JSON: camera, mode, board, tracker state and aim point, the current result and the history list.'},
+s_mjpg:{t:'GET /live.mjpg',f:['server/app.py  live_mjpg()'],w:'Re-streams the newest frame to every browser.'},
+s_page:{t:'show.html',f:['server/show.html  tick() · render() · servoPanel() · plantBox()'],w:'Polls /api/state every 0.7 s, redraws only what changed, draws the leaf boxes, the crosshair and the tracker\'s aim point over the live video.'},
+s_ui:{t:'Buttons',f:['server/show.html  (#modes, #srcs, #frame, #tengs, .pad, #calib)'],w:'Mode switch, camera link, Snap, Live detect, Upload, Track plant, Laptop CPU / ESP32 tracking, servo arrows, home, invert and Auto-calibrate.'},
+d_refs:{t:'Reference photos',f:['sarvo tacking/  (not in the repo)'],w:'8 phone photos of the hanging pothos from different sides. Leaf pixels are marked automatically (clearly green), then the photos are made to look like the ESP32 camera in several random ways.'},
+d_noplant:{t:'ESP32 no-plant frames',f:['tracking_refs/esp_no_plant/  (not in the repo)'],w:'Real ESP32 frames without a plant (green shirt, jeans, the camera\'s green cast): the colours that must not count as leaf.'},
+d_demo:{t:'Demo photos',f:['Project demo leafs/  (not in the repo)'],w:'11 photos of the pothos, labelled healthy / sick / dry by you.'},
+d_pd:{t:'PlantDoc + your photos',f:['plantdoc_yolo/ · mydata_yolo/ · combined_yolo/'],w:'PlantDoc leaf boxes (29 classes) plus your houseplant photos with healthy / damaged / dry boxes.'},
+d_lut:{t:'train_leaf_colour.py',f:['server/train_leaf_colour.py  train() · evaluate()  (--test)'],w:'Counts leaf vs non-leaf colours (OpenCV HSV, 30 × 32 × 32 bins) and keeps the colours that are 10 × more common on leaves. Tested on photos it did not see.'},
+d_build:{t:'build_demo.py',f:['tinyml/build_demo.py  (branch small-cnn)'],w:'Makes the 4-class dataset: PlantDoc and houseplant crops, ESP32 room frames as no-leaf, and many ESP32-camera-looking crops of each demo photo.'},
+d_comb:{t:'train_combined.py',f:['detect/train_combined.py'],w:'YOLOv8s fine-tuned on PlantDoc + your houseplant classes (32 classes). Used now as the leaf box finder.'},
+d_npy:{t:'leaf_lut.npy / leaf_lut.h',f:['server/leaf_lut.npy','esp32cam/leaf_lut.h'],w:'The same trained colour table for the laptop tracker and the ESP32 tracker (as a bit set in flash).'},
+d_train:{t:'train_demo.py',f:['tinyml/train_demo.py small all  (branch small-cnn)'],w:'Trains the small CNN; folds A / B hold half of the demo photos out for an honest test (7 of 11 right), "all" uses every photo for the final model.'},
+d_det:{t:'leaf_detector.pt',f:['server/leaf_detector.pt','server/plant_leaves.py'],w:'The combined detector\'s weights, loaded on the GPU when the server starts.'},
+d_tfl:{t:'pothos_cnn_int8.tflite',f:['server/pothos_cnn_int8.tflite · server/pothos_cnn.json'],w:'The int8 model and its test results; the laptop judges each leaf with it.'},
+d_hdr:{t:'leaf_model.cpp',f:['esp32cam/leaf_model.cpp · leaf_model.h'],w:'The same model as a C byte array, compiled into the firmware for the on-chip TinyML.'}
+};
+let cur=D[0],sel=null;
+const tabs=document.getElementById('tabs');
+D.forEach(d=>{const b=document.createElement('button');b.textContent=d.name;b.onclick=()=>show(d);tabs.appendChild(b)});
+function clip(a,b){const cx=a[1]+W/2,cy=a[2]+H/2,dx=b[1]+W/2-cx,dy=b[2]+H/2-cy;const t=Math.min(Math.abs((W/2+6)/(dx||1e-9)),Math.abs((H/2+6)/(dy||1e-9)));return[cx+dx*t,cy+dy*t]}
+function show(d){cur=d;sel=null;[...tabs.children].forEach((b,i)=>b.classList.toggle('on',D[i]===d));document.getElementById('intro').textContent=d.intro;
+ const N=Object.fromEntries(d.n.map(n=>[n[0],n]));const maxY=Math.max(...d.n.map(n=>n[2]))+H+30;
+ let s=`<svg viewBox="0 0 1010 ${maxY}" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7d9686"/></marker></defs>`;
+ for(const[a,b,l]of d.e){const p=clip(N[a],N[b]),q=clip(N[b],N[a]);s+=`<line class="edge" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" marker-end="url(#ar)"/>`;
+  if(l)s+=`<text class="elabel" x="${(p[0]+q[0])/2+4}" y="${(p[1]+q[1])/2-5}">${l}</text>`}
+ for(const[k,x,y,t,sub,c]of d.n)s+=`<g class="node" data-k="${k}" tabindex="0"><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${C[c][0]}" stroke="${C[c][1]}"/><text x="${x+12}" y="${y+26}">${t}</text><text class="sub" x="${x+12}" y="${y+45}">${sub}</text></g>`;
+ const svg=document.getElementById('svg');svg.outerHTML=s.replace('<svg ','<svg id="svg" ')+'</svg>';
+ document.querySelectorAll('.node').forEach(g=>{g.onclick=()=>pick(g.dataset.k);g.onkeydown=e=>{if(e.key==='Enter')pick(g.dataset.k)}});
+ pick(d.n[0][0])}
+function pick(k){sel=k;document.querySelectorAll('.node').forEach(g=>g.classList.toggle('sel',g.dataset.k===k));
+ const n=cur.n.find(n=>n[0]===k),i=I[k]||{t:n[3],f:[],w:''},c=C[n[5]];
+ const ins=cur.e.filter(e=>e[1]===k).map(e=>cur.n.find(n=>n[0]===e[0])[3]),outs=cur.e.filter(e=>e[0]===k).map(e=>cur.n.find(n=>n[0]===e[1])[3]);
+ document.getElementById('info').innerHTML=`<h2>${i.t}</h2><span class="tag" style="background:${c[0]};color:${c[1]}">${TAG[n[5]]}</span>
+ <h4>What happens here</h4><p>${i.w}</p><h4>Code</h4>${i.f.map(f=>`<code>${f}</code>`).join('')}
+ ${ins.length||outs.length?`<h4>Connections</h4><ul>${ins.map(x=>`<li>⬅ from <b>${x}</b></li>`).join('')}${outs.map(x=>`<li>➡ to <b>${x}</b></li>`).join('')}</ul>`:''}`}
+show(D[0]);
+</script></body></html>

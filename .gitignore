@@ -42,3 +42,6 @@ Project demo leafs/
 tinyml/data_demo/
 Screenshot*.png
 .claude/
+
+# Reference report from another group (local only)
+Project Report/reference/

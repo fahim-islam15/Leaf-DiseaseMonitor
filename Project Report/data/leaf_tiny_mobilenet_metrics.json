@@ -1,0 +1,43 @@
+{
+ "classes": [
+  "no_leaf",
+  "healthy",
+  "diseased"
+ ],
+ "input": 96,
+ "params": 414051,
+ "tflite_bytes": 623720,
+ "val_acc_float": 0.9201,
+ "val_acc_int8": 0.9251,
+ "confusion": [
+  [
+   106,
+   0,
+   0
+  ],
+  [
+   4,
+   248,
+   20
+  ],
+  [
+   10,
+   25,
+   375
+  ]
+ ],
+ "in_scale": 1.0,
+ "in_zero": -128,
+ "out_scale": 0.00390625,
+ "out_zero": -128,
+ "ops": [
+  "ADD",
+  "CONV_2D",
+  "DELEGATE",
+  "DEPTHWISE_CONV_2D",
+  "FULLY_CONNECTED",
+  "MEAN",
+  "MUL",
+  "SOFTMAX"
+ ]
+}

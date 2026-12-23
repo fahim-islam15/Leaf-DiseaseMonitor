@@ -1,0 +1,105 @@
+{
+ "arch": "mnv2",
+ "fold": "A",
+ "params": 415332,
+ "tflite_bytes": 625024,
+ "base_val_int8": {
+  "acc": 0.8608,
+  "macro_f1": 0.8925,
+  "confusion": [
+   [
+    108,
+    0,
+    0,
+    0
+   ],
+   [
+    7,
+    246,
+    19,
+    0
+   ],
+   [
+    34,
+    50,
+    325,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    1
+   ]
+  ]
+ },
+ "in_quant": [
+  1.0,
+  -128
+ ],
+ "out_quant": [
+  0.00390625,
+  -128
+ ],
+ "demo_test": {
+  "photos": {
+   "01": {
+    "true": "sick",
+    "pred": "healthy",
+    "conf": 0.623
+   },
+   "02": {
+    "true": "healthy",
+    "pred": "no_leaf",
+    "conf": 0.53
+   },
+   "05": {
+    "true": "sick",
+    "pred": "no_leaf",
+    "conf": 0.362
+   },
+   "07": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.435
+   },
+   "08": {
+    "true": "healthy",
+    "pred": "no_leaf",
+    "conf": 0.452
+   }
+  },
+  "seen_in_training": false,
+  "crops": {
+   "acc": 0.24,
+   "macro_f1": 0.2929,
+   "confusion": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     2,
+     3,
+     0
+    ],
+    [
+     4,
+     6,
+     4,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "photos_right": "1/5"
+ }
+}
