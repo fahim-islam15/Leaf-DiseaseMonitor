@@ -10,7 +10,7 @@
 
 #include "secrets.h"  // WiFi names/passwords, server URL, API key (copy secrets.example.h to secrets.h)
 #define DEVICE_ID   "cam-01"
-#define FLASH_PIN   -1   // GPIO of an external flash LED (e.g. 47; 14 and 21 are the servos), -1 = none. Not 4: it's a camera pin here.
+#define FLASH_PIN   -1   // GPIO of an external flash LED (e.g. 47; 41 and 42 are the PCA9685 servo board), -1 = none. Not 4: it's a camera pin here.
 
 // ESP32-S3-EYE / generic ESP32-S3-CAM camera pins
 #define PWDN_GPIO_NUM  -1
@@ -92,6 +92,8 @@ camera_fb_t *grab() {
   return NULL;
 }
 
+#include "track.h"  // plant tracking on the ESP32 itself (uses grab() above)
+
 // live MJPEG video at http://<board IP>:81/stream
 esp_err_t streamHandler(httpd_req_t *req) {
   httpd_resp_set_type(req, "multipart/x-mixed-replace;boundary=frame");
@@ -124,10 +126,12 @@ void startStream() {
 //   GET /set?mode=gpu|tiny&led=g|r|b|y|o  -> pause/resume on-chip TinyML, set the RGB LED
 bool tinyEnabled = true;
 esp_err_t tinyHandler(httpd_req_t *req) {
-  char buf[340];
-  snprintf(buf, sizeof(buf), "{\"cls\":%d,\"p\":[%.4f,%.4f,%.4f],\"ms_decode\":%u,\"ms_infer\":%u,\"age_ms\":%lu,\"arena\":%u,\"internal\":%d,\"free_int\":%u,\"ssid\":\"%s\",\"pan\":%.1f,\"tilt\":%.1f,\"moving\":%d}",
-           tinyLast.cls, tinyLast.p[0], tinyLast.p[1], tinyLast.p[2], tinyLast.msDecode, tinyLast.msInfer, millis() - tinyLast.at, (unsigned)tinyArenaBytes, tinyArenaInternal,
-           (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), WiFi.SSID().c_str(), panNow, tiltNow, servoMoving());
+  char buf[520];
+  snprintf(buf, sizeof(buf), "{\"cls\":%d,\"p\":[%.4f,%.4f,%.4f,%.4f],\"ms_decode\":%u,\"ms_infer\":%u,\"age_ms\":%lu,\"arena\":%u,\"internal\":%d,\"free_int\":%u,\"ssid\":\"%s\",\"pan\":%.1f,\"tilt\":%.1f,\"moving\":%d,\"servo_ok\":%d,"
+           "\"trk\":%d,\"tstate\":%d,\"tbox\":[%.3f,%.3f,%.3f,%.3f],\"taim\":[%.3f,%.3f],\"tms\":%u,\"thz\":%.1f,\"tps\":%d,\"tts\":%d,\"tflip\":%d}",
+           tinyLast.cls, tinyLast.p[0], tinyLast.p[1], tinyLast.p[2], tinyLast.p[3], tinyLast.msDecode, tinyLast.msInfer, millis() - tinyLast.at, (unsigned)tinyArenaBytes, tinyArenaInternal,
+           (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), WiFi.SSID().c_str(), panNow, tiltNow, servoMoving(), servoOk,
+           trackOn, tState, tBox[0], tBox[1], tBox[2], tBox[3], tAim[0], tAim[1], (unsigned)tMs, tHz, trackPs, trackTs, tFlips);
   httpd_resp_set_type(req, "application/json");
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
   return httpd_resp_sendstr(req, buf);
@@ -146,17 +150,30 @@ esp_err_t setHandler(httpd_req_t *req) {
 }
 // GET /servo?pan=<deg>&tilt=<deg>  -> point the pan-tilt mount (either value may be left out)
 esp_err_t servoHandler(httpd_req_t *req) {
-  char q[64], v[12], buf[80];
+  char q[64], v[12], buf[200];
   if (httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK) {
     float pan = panGoal, tilt = tiltGoal;
     if (httpd_query_key_value(q, "pan", v, sizeof(v)) == ESP_OK) pan = atof(v);
     if (httpd_query_key_value(q, "tilt", v, sizeof(v)) == ESP_OK) tilt = atof(v);
     servoGoto(pan, tilt);
   }
-  snprintf(buf, sizeof(buf), "{\"pan\":%.1f,\"tilt\":%.1f,\"moving\":%d,\"ok\":%d}", panNow, tiltNow, servoMoving(), servoOk);
+  snprintf(buf, sizeof(buf), "{\"pan\":%.1f,\"tilt\":%.1f,\"moving\":%d,\"ok\":%d,\"i2c\":\"%s\"}", panNow, tiltNow, servoMoving(), servoOk, i2cSeen);
   httpd_resp_set_type(req, "application/json");
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
   return httpd_resp_sendstr(req, buf);
+}
+// GET /track?on=1&ps=1&ts=1  -> plant tracking on the ESP32 itself (ps/ts: +1 or -1, turning direction)
+esp_err_t trackHandler(httpd_req_t *req) {
+  char q[64], v[8];
+  if (httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK) {
+    int on = trackOn, ps = trackPs, ts = trackTs;
+    if (httpd_query_key_value(q, "on", v, sizeof(v)) == ESP_OK) on = atoi(v);
+    if (httpd_query_key_value(q, "ps", v, sizeof(v)) == ESP_OK) ps = atoi(v);
+    if (httpd_query_key_value(q, "ts", v, sizeof(v)) == ESP_OK) ts = atoi(v);
+    trackSet(on, ps, ts);
+  }
+  httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+  return httpd_resp_sendstr(req, trackOn ? "tracking on" : "tracking off");
 }
 String urlDecode(const char *s) {
   String out;
@@ -185,12 +202,14 @@ void startTinyServer() {
   cfg.ctrl_port = 32770;
   httpd_handle_t server = NULL;
   httpd_uri_t a = {"/tiny", HTTP_GET, tinyHandler, NULL}, b = {"/set", HTTP_GET, setHandler, NULL},
-              w = {"/wifi", HTTP_GET, wifiHandler, NULL}, sv = {"/servo", HTTP_GET, servoHandler, NULL};
+              w = {"/wifi", HTTP_GET, wifiHandler, NULL}, sv = {"/servo", HTTP_GET, servoHandler, NULL},
+              tk = {"/track", HTTP_GET, trackHandler, NULL};
   if (httpd_start(&server, &cfg) == ESP_OK) {
     httpd_register_uri_handler(server, &a);
     httpd_register_uri_handler(server, &b);
     httpd_register_uri_handler(server, &w);
     httpd_register_uri_handler(server, &sv);
+    httpd_register_uri_handler(server, &tk);
   }
 }
 
@@ -288,6 +307,9 @@ void takeAndSend() {
 
 void setup() {
   Serial.begin(115200);
+  // USB log: the frequent lines (tracking reports, status) are only sent while the PC talks to the board over
+  // USB (usbHost()). With nobody reading USB each print can block up to ~2 s; dropping output instead
+  // (setTxTimeoutMs(0)) cut USB camera frames short, so the normal waiting stays on.
   delay(1500);
   if (FLASH_PIN >= 0) {
     pinMode(FLASH_PIN, OUTPUT);
@@ -333,7 +355,7 @@ void setup() {
   s->set_vflip(s, 1);    // this board mounts the camera upside down
   s->set_hmirror(s, 1);
   setColours(false);  // tested: 'vivid' made this sensor brighter, not more colourful, so normal is the default
-  servoInit();        // pan-tilt servos to the centre (90/90)
+  servoInit();        // PCA9685 servo board: pan-tilt to the centre (90/90)
   if (maxFrame > FRAMESIZE_XGA) s->set_framesize(s, FRAMESIZE_XGA);  // XGA until /config says otherwise
   // TinyML is loaded later in loop(): after WiFi and its web servers have taken their RAM
   Serial.printf("Camera ready, max frame %s, free RAM %u bytes\n",
@@ -356,6 +378,7 @@ bool wifiUp = false;
 void serveUsbFrame() {
   while (Serial.available()) {
     char c = Serial.read();
+    usbLastRx = millis();  // a PC is talking to the board over USB
     if (c == 'V' || c == 'N') {
       setColours(c == 'V');
       Serial.printf("colours: %s\n", c == 'V' ? "vivid" : "normal");
@@ -367,11 +390,44 @@ void serveUsbFrame() {
       continue;
     }
     if (c == 'I') { tinySendInput(); continue; }
+    if (c == 'C') {  // colour check: mean R G B of the 1/8 decode read big- and little-endian, then that frame
+      camera_fb_t *fb = grab();
+      if (!fb) continue;
+      int w = fb->width / 8, h = fb->height / 8;
+      static uint8_t *dbg = nullptr;
+      if (!dbg) dbg = (uint8_t *)heap_caps_malloc(200 * 150 * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+      if (dbg && w * h <= 200 * 150 && jpg2rgb565(fb->buf, fb->len, dbg, JPG_SCALE_8X)) {
+        double be[3] = {0, 0, 0}, le[3] = {0, 0, 0};
+        for (int i = 0; i < w * h; i++) {
+          uint16_t b = (dbg[2 * i] << 8) | dbg[2 * i + 1], l = (dbg[2 * i + 1] << 8) | dbg[2 * i];
+          be[0] += (b >> 11) << 3; be[1] += ((b >> 5) & 63) << 2; be[2] += (b & 31) << 3;
+          le[0] += (l >> 11) << 3; le[1] += ((l >> 5) & 63) << 2; le[2] += (l & 31) << 3;
+        }
+        int n = w * h;
+        Serial.printf("COLOUR BE %.0f %.0f %.0f LE %.0f %.0f %.0f\n", be[0] / n, be[1] / n, be[2] / n, le[0] / n, le[1] / n, le[2] / n);
+      }
+      Serial.printf("FRAME %u\n", fb->len);
+      Serial.write(fb->buf, fb->len);
+      Serial.flush();
+      esp_camera_fb_return(fb);
+      continue;
+    }
+    if (c == 'K') {  // "K<on> <pan_sign> <tilt_sign>\n": plant tracking on the ESP32 itself
+      int on = Serial.parseInt(), ps = Serial.parseInt(), ts = Serial.parseInt();
+      Serial.readStringUntil('\n');
+      trackSet(on, ps, ts);
+      continue;
+    }
+    if (c == 'Q') {  // I2C scan for the PCA9685 servo board
+      if (!servoOk) servoOk = pcaFind() && pcaStart();
+      Serial.printf("I2C %s | PCA9685 %s\n", i2cSeen, servoOk ? "OK" : "not found");
+      continue;
+    }
     if (c == 'P') {  // "P<pan> <tilt>\n": point the pan-tilt mount
       float pan = Serial.parseFloat(), tilt = Serial.parseFloat();
       Serial.readStringUntil('\n');
       servoGoto(pan, tilt);
-      Serial.printf("SERVO %.1f %.1f\n", panGoal, tiltGoal);
+      Serial.printf("SERVO %.1f %.1f %d\n", panGoal, tiltGoal, servoOk);  // last: 1 = PCA9685 found
       continue;
     }
     if (c == 'W') {  // "W<ssid>\t<pass>\n" from the web page over USB
@@ -386,10 +442,10 @@ void serveUsbFrame() {
     if (c == 'T') {  // TinyML on this chip: result line, then the frame it looked at
       lastTinyCmd = millis();
       if (tinyRun(fb))
-        Serial.printf("TINY %d %.4f %.4f %.4f %u %u\n", tinyLast.cls, tinyLast.p[0], tinyLast.p[1], tinyLast.p[2],
-                      tinyLast.msDecode, tinyLast.msInfer);
+        Serial.printf("TINY %d %.4f %.4f %.4f %.4f %u %u\n", tinyLast.cls, tinyLast.p[0], tinyLast.p[1], tinyLast.p[2],
+                      tinyLast.p[3], tinyLast.msDecode, tinyLast.msInfer);  // no_leaf healthy sick dry
       else
-        Serial.println("TINY -1 0 0 0 0 0");
+        Serial.println("TINY -1 0 0 0 0 0 0");
     }
     Serial.printf("FRAME %u\n", fb->len);
     Serial.write(fb->buf, fb->len);
@@ -406,6 +462,7 @@ bool tinyTried = false;
 
 void loop() {
   servoUpdate();
+  trackStep();
   if (!tinyTried && (wifiUp || millis() > 20000)) {  // WiFi servers first, then the model gets the RAM that is left
     tinyTried = true;
     tinyInit();
@@ -413,11 +470,12 @@ void loop() {
   serveUsbFrame();
   if (millis() - lastStatus > 5000) {
     lastStatus = millis();
-    Serial.println(WiFi.status() == WL_CONNECTED ? "status: WiFi OK, video http://" + WiFi.localIP().toString() + ":81/stream"
+    if (usbHost()) Serial.println(WiFi.status() == WL_CONNECTED ? "status: WiFi OK, video http://" + WiFi.localIP().toString() + ":81/stream"
                                                  : String("status: no WiFi"));
   }
   // standalone TinyML: with no PC asking (USB idle for 3 s), the board checks a frame every second by itself
-  if (tinyNet && tinyEnabled && millis() - lastUsbFrame > 3000 && millis() - lastTinyCmd > 3000 && millis() - lastTinyAuto > 1000) {
+  // (paused while the ESP32 tracks: one TinyML run blocks the chip for seconds and the servos would stall)
+  if (tinyNet && tinyEnabled && !trackOn && millis() - lastUsbFrame > 3000 && millis() - lastTinyCmd > 3000 && millis() - lastTinyAuto > 1000) {
     lastTinyAuto = millis();
     camera_fb_t *fb = grab();
     if (fb) { tinyRun(fb); esp_camera_fb_return(fb); }

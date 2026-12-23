@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <rect width="1100" height="700" fill="#ffffff"/>
+  <text x="550" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1d2b22">Pan-tilt wiring: ESP32-S3-CAM + PCA9685 + 2 servos</text>
+
+  <!-- ESP32 -->
+  <rect x="40" y="110" width="220" height="300" rx="10" fill="#1f3b5a" stroke="#0f2236" stroke-width="2"/>
+  <text x="150" y="140" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">ESP32-S3-CAM</text>
+  <text x="150" y="160" text-anchor="middle" fill="#bcd3ea" font-size="12">N16R8 · camera on board</text>
+  <g fill="#fff" font-size="14">
+    <circle cx="260" cy="200" r="6" fill="#f2c94c"/><text x="246" y="205" text-anchor="end">GPIO 41 (SDA)</text>
+    <circle cx="260" cy="240" r="6" fill="#f2c94c"/><text x="246" y="245" text-anchor="end">GPIO 42 (SCL)</text>
+    <circle cx="260" cy="280" r="6" fill="#f2c94c"/><text x="246" y="285" text-anchor="end">3.3 V</text>
+    <circle cx="260" cy="320" r="6" fill="#f2c94c"/><text x="246" y="325" text-anchor="end">GND</text>
+  </g>
+  <rect x="110" y="410" width="80" height="22" rx="4" fill="#888"/><text x="150" y="426" text-anchor="middle" fill="#fff" font-size="12">USB-C</text>
+  <line x1="150" y1="432" x2="150" y2="500" stroke="#555" stroke-width="5"/>
+  <rect x="80" y="500" width="140" height="50" rx="8" fill="#eef1f4" stroke="#666"/>
+  <text x="150" y="521" text-anchor="middle" font-weight="700">Laptop</text><text x="150" y="539" text-anchor="middle" font-size="12">USB: power + data</text>
+
+  <!-- PCA9685 -->
+  <rect x="430" y="120" width="260" height="260" rx="10" fill="#2f6b3a" stroke="#1b4223" stroke-width="2"/>
+  <text x="560" y="150" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">PCA9685</text>
+  <text x="560" y="170" text-anchor="middle" fill="#cfe8d4" font-size="12">16-ch servo board · I2C address 0x40</text>
+  <g fill="#fff" font-size="14">
+    <circle cx="430" cy="200" r="6" fill="#f2c94c"/><text x="444" y="205">SDA</text>
+    <circle cx="430" cy="240" r="6" fill="#f2c94c"/><text x="444" y="245">SCL</text>
+    <circle cx="430" cy="280" r="6" fill="#f2c94c"/><text x="444" y="285">VCC (logic)</text>
+    <circle cx="430" cy="320" r="6" fill="#f2c94c"/><text x="444" y="325">GND</text>
+    <circle cx="430" cy="355" r="6" fill="#999"/><text x="444" y="360" fill="#cfe8d4">OE · V+ pin: leave open</text>
+  </g>
+  <!-- screw terminal -->
+  <rect x="500" y="380" width="120" height="34" rx="4" fill="#2a7fd4" stroke="#174f86"/>
+  <text x="530" y="402" text-anchor="middle" fill="#fff" font-weight="700">V+</text><text x="590" y="402" text-anchor="middle" fill="#fff" font-weight="700">GND</text>
+  <text x="492" y="402" text-anchor="end" font-size="12" fill="#333">screw terminal (servo power)</text>
+  <!-- channel headers -->
+  <g font-size="13" fill="#fff">
+    <rect x="690" y="215" width="70" height="44" fill="#222"/><text x="725" y="233" text-anchor="middle">CH 0</text><text x="725" y="250" text-anchor="middle" font-size="11">PWM V+ G</text>
+    <rect x="690" y="285" width="70" height="44" fill="#222"/><text x="725" y="303" text-anchor="middle">CH 1</text><text x="725" y="320" text-anchor="middle" font-size="11">PWM V+ G</text>
+  </g>
+
+  <!-- I2C + logic wires -->
+  <line x1="266" y1="200" x2="424" y2="200" stroke="#2d7be0" stroke-width="4"/><text x="345" y="192" text-anchor="middle" fill="#2d7be0" font-weight="700">SDA</text>
+  <line x1="266" y1="240" x2="424" y2="240" stroke="#d6a400" stroke-width="4"/><text x="345" y="232" text-anchor="middle" fill="#b38a00" font-weight="700">SCL</text>
+  <line x1="266" y1="280" x2="424" y2="280" stroke="#e0662d" stroke-width="4"/><text x="345" y="272" text-anchor="middle" fill="#e0662d" font-weight="700">3.3 V</text>
+  <line x1="266" y1="320" x2="424" y2="320" stroke="#111" stroke-width="4"/><text x="345" y="312" text-anchor="middle" fill="#111" font-weight="700">GND</text>
+
+  <!-- power supply -->
+  <rect x="460" y="540" width="200" height="70" rx="10" fill="#fdf0d5" stroke="#b07d1a" stroke-width="2"/>
+  <text x="560" y="568" text-anchor="middle" font-weight="700" font-size="16">5 V supply, ≥ 2 A</text>
+  <text x="560" y="590" text-anchor="middle" font-size="12">adapter or 4×AA (not from the ESP32)</text>
+  <path d="M520 540 V470 H530 V414" fill="none" stroke="#d32f2f" stroke-width="4"/><text x="500" y="500" text-anchor="end" fill="#d32f2f" font-weight="700">+5 V</text>
+  <path d="M600 540 V470 H590 V414" fill="none" stroke="#111" stroke-width="4"/><text x="612" y="500" fill="#111" font-weight="700">GND</text>
+
+  <!-- servos -->
+  <rect x="900" y="170" width="170" height="80" rx="10" fill="#3a63c4" stroke="#1f3c80" stroke-width="2"/>
+  <text x="985" y="203" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">Pan servo</text><text x="985" y="224" text-anchor="middle" fill="#dbe4fa" font-size="12">left-right · 75–105°</text>
+  <rect x="900" y="300" width="170" height="80" rx="10" fill="#3a63c4" stroke="#1f3c80" stroke-width="2"/>
+  <text x="985" y="333" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">Tilt servo</text><text x="985" y="354" text-anchor="middle" fill="#dbe4fa" font-size="12">up-down · 0–180°</text>
+  <g stroke-width="4" fill="none">
+    <path d="M760 225 H830 V195 H900" stroke="#f08a24"/><path d="M760 237 H840 V210 H900" stroke="#d32f2f"/><path d="M760 249 H850 V225 H900" stroke="#6b3e1f"/>
+    <path d="M760 295 H830 V325 H900" stroke="#f08a24"/><path d="M760 307 H840 V340 H900" stroke="#d32f2f"/><path d="M760 319 H850 V355 H900" stroke="#6b3e1f"/>
+  </g>
+  <g font-size="12" font-weight="700">
+    <text x="772" y="275" fill="#f08a24">orange = signal (PWM)</text><text x="772" y="410" fill="#d32f2f">red = +5 V (V+)</text><text x="772" y="426" fill="#6b3e1f">brown = GND</text>
+  </g>
+  <text x="985" y="410" text-anchor="middle" font-size="12" fill="#333">camera sits on the tilt bracket</text>
+
+  <!-- notes -->
+  <rect x="740" y="470" width="330" height="190" rx="10" fill="#f4f7f5" stroke="#9bb3a3"/>
+  <text x="756" y="496" font-weight="700" fill="#1d2b22">Notes</text>
+  <g font-size="12.5" fill="#24352a">
+    <text x="756" y="520">• ESP32 GND, PCA9685 GND and the 5 V supply GND</text>
+    <text x="768" y="537">must all be connected (shared ground).</text>
+    <text x="756" y="559">• Never connect the 5 V supply to the ESP32 3.3 V.</text>
+    <text x="756" y="581">• VCC is logic only (3.3 V from ESP32); servo power</text>
+    <text x="768" y="598">goes into the blue V+ / GND screw terminal.</text>
+    <text x="756" y="620">• Pan = channel 0, tilt = channel 1 (esp32cam/servo.h).</text>
+    <text x="756" y="642">• Check: http://&lt;board IP&gt;:82/servo shows "ok":1.</text>
+  </g>
+</svg>

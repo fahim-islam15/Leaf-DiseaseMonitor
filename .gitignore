@@ -34,3 +34,11 @@ yolov8*.pt
 
 # made from your own photos (not in the repo)
 detect/mydata_boxes.json
+
+# personal photos and local files (not in the repo)
+sarvo tacking/
+tracking_refs/
+Project demo leafs/
+tinyml/data_demo/
+Screenshot*.png
+.claude/

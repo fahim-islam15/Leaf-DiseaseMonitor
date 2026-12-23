@@ -1,0 +1,135 @@
+{
+ "arch": "small",
+ "fold": "all",
+ "params": 37860,
+ "tflite_bytes": 64960,
+ "base_val_int8": {
+  "acc": 0.8646,
+  "macro_f1": 0.7289,
+  "confusion": [
+   [
+    103,
+    0,
+    4,
+    1
+   ],
+   [
+    2,
+    242,
+    25,
+    3
+   ],
+   [
+    0,
+    70,
+    337,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    1
+   ]
+  ]
+ },
+ "in_quant": [
+  1.0,
+  -128
+ ],
+ "out_quant": [
+  0.00390625,
+  -128
+ ],
+ "demo_test": {
+  "photos": {
+   "01": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.988
+   },
+   "02": {
+    "true": "healthy",
+    "pred": "healthy",
+    "conf": 0.882
+   },
+   "03": {
+    "true": "healthy",
+    "pred": "healthy",
+    "conf": 0.952
+   },
+   "04": {
+    "true": "sick",
+    "pred": "healthy",
+    "conf": 0.529
+   },
+   "05": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.905
+   },
+   "06": {
+    "true": "dry",
+    "pred": "dry",
+    "conf": 0.996
+   },
+   "07": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.949
+   },
+   "08": {
+    "true": "healthy",
+    "pred": "healthy",
+    "conf": 0.89
+   },
+   "09": {
+    "true": "healthy",
+    "pred": "healthy",
+    "conf": 0.987
+   },
+   "10": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.909
+   },
+   "11": {
+    "true": "sick",
+    "pred": "sick",
+    "conf": 0.861
+   }
+  },
+  "seen_in_training": true,
+  "crops": {
+   "acc": 0.9455,
+   "macro_f1": 0.9592,
+   "confusion": [
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     20,
+     0,
+     0
+    ],
+    [
+     0,
+     3,
+     27,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     5
+    ]
+   ]
+  },
+  "photos_right": "10/11"
+ }
+}

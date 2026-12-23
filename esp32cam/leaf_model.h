@@ -1,4 +1,6 @@
-// MobileNetV2-0.35 96x96 int8 leaf model (data in leaf_model.cpp, made by tinyml/train_tiny.py)
+// Pothos small CNN, 96x96 int8, classes ['no_leaf', 'healthy', 'sick', 'dry'] (data in leaf_model.cpp).
+// Trained by tinyml/train_demo.py (small, all 11 demo photos; branch small-cnn), same model as
+// server/pothos_cnn_int8.tflite. 37,860 parameters, 64,960 bytes.
 #pragma once
 extern const unsigned char leaf_model[];
 extern const unsigned int leaf_model_len;

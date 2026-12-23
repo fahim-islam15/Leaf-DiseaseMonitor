@@ -4,12 +4,16 @@ An ESP32-S3-CAM looks at a plant and finds diseased leaves in two ways:
 
 | | 🖥 Laptop GPU | 🔌 ESP32 TinyML |
 |---|---|---|
-| Model | YOLOv8s detector (PlantDoc) | MobileNetV2-0.35 classifier |
+| Model | leaf detector (YOLOv8s, PlantDoc + houseplant photos) + pothos small CNN per leaf | pothos small CNN |
 | Runs on | NVIDIA GPU (CUDA), or CPU | the ESP32-S3 chip (TensorFlow Lite Micro) |
-| Size | 11.1 M params · 22.5 MB | 414 K params · 624 KB int8 |
-| Output | box + plant + disease for every leaf (29 classes) | no leaf / healthy / diseased |
-| Accuracy | mAP50 0.647 (PlantDoc val) | 92.5 % (3 classes, val) |
+| Size | 11.1 M params · 22.5 MB + 38 K params · 65 KB | 38 K params · 65 KB int8 |
+| Output | a box on every leaf, each leaf healthy / sick / dry, plant health % | no leaf / healthy / sick / dry (centre of view) |
+| Accuracy | 6 of ~11 leaves boxed on a real frame (old PlantDoc-only: 3) | 7 of 11 unseen pothos photos (often calls healthy leaves sick) |
 | Needs | laptop | nothing — the RGB LED shows the answer |
+
+The plant in this project is a pothos, which the PlantDoc models never saw, so leaf health comes from a small CNN
+trained on 11 photos of it (`tinyml/train_demo.py`, branch `small-cnn`). It is the weak point: more photos of
+healthy / sick / dry leaves taken with this camera would make it much better.
 
 The web dashboard shows live video, a box on every leaf, the plant's health, infected leaves with care tips,
 and a live side-by-side comparison of both engines. Switch between **Laptop GPU / ESP32 TinyML / Both**,
@@ -29,7 +33,7 @@ and between **USB / WiFi** for the camera link.
 esp32cam/   ESP32-S3 firmware (Arduino): camera, USB + WiFi, TinyML, LEDs
   esp32cam.ino      main sketch
   tiny.h            TinyML: decode → 96×96 → int8 → model → LED
-  servo.h           pan-tilt servos (smooth moves, angle limits)
+  servo.h           pan-tilt servos on a PCA9685 board (smooth moves, angle limits)
   leaf_model.*      the int8 model as C arrays (made by tinyml/train_tiny.py)
   secrets.example.h copy to secrets.h and fill in your WiFi / server / API key
 server/     FastAPI server + dashboard
@@ -52,21 +56,37 @@ my_photos/  a few sample leaf photos for testing uploads
 
 ## Pan-tilt mount (2 servos)
 
-Two hobby servos (SG90 or MG90S) on a 2-axis pan-tilt bracket point the camera. With **🎯 Auto-frame plant** on,
-the server finds the whole plant in the picture (all green / yellow-green leaf area plus the detector's leaf boxes),
-turns the camera until the plant is in the middle, then **locks** (stops moving) and runs one detection on the plant area.
-That detection appears in the photo history as `pan-tilt <pan>/<tilt>`. If the plant moves clearly off centre, the camera
-follows it again; if no plant is in view, it searches a grid of positions.
+Two hobby servos (SG90 or MG90S) on a 2-axis pan-tilt bracket point the camera, driven by a **PCA9685** 16-channel
+servo board over I2C. With **🎯 Track plant** on, the camera runs this cycle (laptop CPU or the ESP32 by itself):
 
-| Servo wire | Connect to |
+1. **find** the plant (a leaf-colour table trained on reference photos of the plant, `server/train_leaf_colour.py`),
+2. **track**: turn until the crosshair is on the middle of the leaves (disease detection is paused while it turns),
+3. **lock**: the servos stop, disease detection runs (live, plus one saved photo `pan-tilt <pan>/<tilt>`),
+4. if the plant **moves** away from where it was at the lock, track again → lock → detect again.
+
+It learns the servo directions by itself (a turn that does not bring the plant closer, twice in a row, flips that
+servo) and warns if a servo does not move the picture at all. **🧭 Auto-calibrate** measures both directions directly.
+If no plant is in view it searches around the home angle (pan 75°, tilt 60°). Tuning is in `DEFAULTS` at the top of
+`server/framer.py` and the constants at the top of `esp32cam/track.h`. `wokwi/` simulates the two servos in Wokwi.
+
+![PCA9685 wiring](docs/pca9685_wiring.svg)
+
+| PCA9685 pin | Connect to |
 |---|---|
-| Pan signal (orange/yellow) | **GPIO 14** |
-| Tilt signal | **GPIO 21** |
-| Both red (+5 V) | a **separate 5 V supply, at least 2 A** |
-| Both brown/black (GND) | that supply's GND **and** a GND pin of the ESP32 (shared ground) |
+| SDA | ESP32 **GPIO 41** |
+| SCL | ESP32 **GPIO 42** |
+| VCC (logic) | ESP32 **3.3 V** |
+| GND | ESP32 **GND** |
+| OE, V+ (6-pin header) | leave unconnected |
+| V+ / GND screw terminal | a **separate 5 V supply, at least 2 A** (its GND is shared with the ESP32 through the PCA9685) |
+| Channel **0** (3-pin column) | **pan** servo (brown = GND, red = V+, orange = PWM) |
+| Channel **1** | **tilt** servo |
 
 Don't power the servos from the ESP32's 5 V pin or USB: a moving servo pulls up to ~0.7 A and the board resets or the
-camera picture breaks up. The pins, angle limits and speed are at the top of `esp32cam/servo.h`.
+camera picture breaks up. Pan turns 20–160°, tilt the full 0–180°. The perfect angle for the mount (pan 75°, tilt 60°) is home (⌂) and where the servos start after a reboot. Address 0x40
+(no jumpers soldered). The pins, channels, angle limits and speed are at the top of `esp32cam/servo.h` (keep
+`pan_range` / `tilt_range` in `server/framer.py` the same). On boot the board prints `Servo ready: PCA9685 ...`, or
+`no PCA9685` (it keeps looking every 5 s, so you can plug it in later); `:82/servo` shows `"ok":1` once it is found.
 
 First time: press **▶** on the dashboard. If the picture turns left, press **Invert pan**; do the same with **▲** and
 **Invert tilt**. Point the camera at the plant by hand and press **Set this as home**. These settings are saved in
