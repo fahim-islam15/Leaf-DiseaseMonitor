@@ -15,17 +15,24 @@ The plant in this project is a pothos, which the PlantDoc models never saw, so l
 trained on 11 photos of it (`tinyml/train_demo.py`, branch `small-cnn`). It is the weak point: more photos of
 healthy / sick / dry leaves taken with this camera would make it much better.
 
-The web dashboard shows live video, a box on every leaf, the plant's health, infected leaves with care tips,
-and a live side-by-side comparison of both engines. Switch between **Laptop GPU / ESP32 TinyML / Both**,
-and between **USB / WiFi** for the camera link.
+The web dashboard shows live video with a box on every leaf and the crosshair, the plant's health, each leaf's
+condition with care tips, the pan-tilt controls and a live side-by-side comparison of both engines. Switch between
+**Laptop GPU / ESP32 TinyML / Both**, and between **USB / WiFi** for the camera link.
 
-![Dashboard: every leaf boxed, plant health, infected leaves and care tips](docs/img/dashboard.jpg)
+**Laptop GPU:** every leaf of the pothos boxed and judged (here 6 healthy, 1 not sure → plant 100 % healthy)
+![Dashboard, Laptop GPU: every leaf boxed with its health, plant health ring, leaf list](docs/img/dashboard.jpg)
 
-📄 **How it works**, with clickable block diagrams (click a block to see its code):
+**ESP32 TinyML** mode, same plant
+![Dashboard, ESP32 TinyML mode](docs/img/dashboard_esp32.jpg)
+
+## How it works
+
+![Block diagram: ESP32-S3 with camera, PCA9685 and servos, on-chip tracking and TinyML; laptop with frame relay, plant tracker, leaf finder + health, API and web page](docs/block_diagram.svg)
+
+📄 **Clickable block diagrams** (7 diagrams: whole system, ESP32 firmware, pan-tilt tracking, TinyML on the chip,
+leaf disease on the laptop, server + web page, training; click a block to see its code):
 [open the interactive page](https://htmlpreview.github.io/?https://github.com/fahim-islam15/Leaf-DiseaseMonitor/blob/main/docs/system_diagram.html)
 · or open [`docs/system_diagram.html`](docs/system_diagram.html) locally in a browser.
-
-[![Block diagram](docs/img/block_diagram.jpg)](https://htmlpreview.github.io/?https://github.com/fahim-islam15/Leaf-DiseaseMonitor/blob/main/docs/system_diagram.html)
 
 ## Folders
 
@@ -44,7 +51,7 @@ server/     FastAPI server + dashboard
   detector.pt/.onnx trained detector (GPU / CPU)
 detect/     dataset conversion + YOLO training scripts
 tinyml/     TinyML dataset builder, training, int8 model
-docs/       system_diagram.html (interactive block diagrams) + screenshots
+docs/       system_diagram.html (interactive block diagrams), block_diagram.svg, pca9685_wiring.svg, screenshots
 my_photos/  a few sample leaf photos for testing uploads
 ```
 
