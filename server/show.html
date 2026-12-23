@@ -41,6 +41,8 @@ button:hover,.up:hover{border-color:var(--ok)}button.act{background:var(--ok);co
 .prob{display:grid;grid-template-columns:70px 1fr 42px;gap:6px;align-items:center;font-size:12px;margin:3px 0}.big{font-size:20px;font-weight:700}
 .link{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;color:var(--mut);font-size:14px}.link .seg{margin-left:0}
 #wform{display:none;gap:8px;margin-top:10px;flex-wrap:wrap}#wform input{background:#111813;border:1px solid var(--line);color:var(--txt);padding:9px;border-radius:8px}
+.pt{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.pad{display:grid;grid-template-columns:repeat(3,44px);gap:6px}.pad button{padding:8px 0}
+.pt .st{flex:1;min-width:200px;font-size:14px;line-height:1.6}.pt .st b{font-size:18px}.ptopt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ptopt button{font-size:13px;padding:7px 11px}
 @media(max-width:900px){main{grid-template-columns:1fr}}
 </style></head><body>
 <header><h1>🌿 Leaf Disease <span>Monitor</span></h1><span class="pill" id="cam"><span class="dot"></span>Camera</span>
@@ -48,7 +50,7 @@ button:hover,.up:hover{border-color:var(--ok)}button.act{background:var(--ok);co
 <div class="seg" id="modes"><button data-m="gpu">🖥 Laptop GPU</button><button data-m="tiny">🔌 ESP32 TinyML</button><button data-m="both">⚖ Both</button></div></header>
 <main>
 <div class="card"><h3>Camera</h3><div class="view" id="view"><div class="msg" id="msg">Waiting for the ESP32 camera…</div>
-<img id="live" alt=""><img id="shot" alt="" style="display:none"><canvas id="cv"></canvas><span class="tag" id="vtag">LIVE</span></div>
+<img id="live" alt=""><img id="shot" alt="" style="display:none"><canvas id="cv"></canvas><canvas id="pv"></canvas><span class="tag" id="vtag">LIVE</span></div>
 <div class="btns"><button id="snap">📸 Snap &amp; analyse</button><button id="auto">⚡ Live detect: OFF</button>
 <label class="up">⬆ Upload photo<input type="file" id="file" accept="image/*"></label><button id="back" style="display:none">⟵ Back to live</button></div>
 <div class="link">Camera link: <div class="seg" id="srcs"><button data-s="auto">Auto</button><button data-s="usb">🔌 USB</button><button data-s="wifi">📶 WiFi</button></div>
@@ -58,6 +60,12 @@ button:hover,.up:hover{border-color:var(--ok)}button.act{background:var(--ok);co
 <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#3ccf6e" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)" style="transition:all .6s"/>
 <text id="pct" x="60" y="58" text-anchor="middle" fill="#e8efe9" font-size="26" font-weight="700">–</text><text x="60" y="78" text-anchor="middle" fill="#8fa396" font-size="11">healthy leaves</text></svg>
 <div><div class="verdict" id="verdict">No photo yet</div><div class="plant" id="plant"></div><div class="chips" id="chips"></div></div></div><div class="dis" id="dis"></div><div id="lstat"></div></div>
+<div class="card" style="grid-column:1/-1"><h3>Pan-tilt camera (2 servos)</h3><div class="pt">
+<div><button id="frame">🎯 Track plant: OFF</button><div style="margin-top:8px;font-size:13px;color:var(--mut)">Tracking by:</div><div class="seg" id="tengs" style="margin:4px 0 0"><button data-e="cpu" title="Laptop CPU tracks the plant colour (fast)">🧮 Laptop CPU</button><button data-e="esp" title="ESP32 tracks by itself, no laptop needed">🔌 ESP32</button></div></div>
+<div class="pad"><span></span><button data-r="0" data-u="1">▲</button><span></span><button data-r="-1" data-u="0">◀</button><button id="phome">⌂</button><button data-r="1" data-u="0">▶</button><span></span><button data-r="0" data-u="-1">▼</button><span></span></div>
+<div class="st" id="ptst">–</div></div>
+<div class="ptopt"><button id="calib" title="Turns each servo a little and measures which way the picture moves">🧭 Auto-calibrate directions</button><button id="ipan">⇆ Invert pan</button><button id="itilt">⇅ Invert tilt</button><button id="shome">📍 Set this as home</button>
+<span style="color:var(--mut);font-size:13px;align-self:center">First time: point the camera at something with detail (not a blank wall) and press 🧭 Auto-calibrate. Or by hand: press ▶; if the picture turns the wrong way, press Invert pan (same for ▲ and tilt).</span></div></div>
 <div class="card cmp"><h3>Laptop GPU vs ESP32 TinyML</h3><table><thead><tr><th></th><td id="hg">🖥 Laptop GPU</td><td id="ht">🔌 ESP32 TinyML</td></tr></thead><tbody id="cmp"></tbody></table></div>
 <div class="card leaves"><h3 id="ltitle">Leaves of this plant</h3><div class="grid" id="grid"><div class="empty">Take a photo to see every leaf here.</div></div></div>
 <div class="card leaves"><h3>Photo history</h3><div class="hist" id="hist"></div></div>
@@ -65,7 +73,7 @@ button:hover,.up:hover{border-color:var(--ok)}button.act{background:var(--ok);co
 const $=id=>document.getElementById(id), C={}, set=(id,h)=>{if(C[id]!==h){C[id]=h;$(id).innerHTML=h}}, col={healthy:'#3ccf6e',diseased:'#ff5a4a',uncertain:'#f0b43c'};
 let S=null, shownId=null, pinned=null, liveOn=false;
 const ROWS=[['model','Model'],['where','Runs on'],['params','Parameters'],['size','Model size'],['precision','Numbers'],['input','Input'],['output','Output'],['accuracy','Accuracy'],['power','Power'],['needs','Needs']];
-const TN=['no leaf','healthy','diseased'], TC=['#5b8cff','#3ccf6e','#ff5a4a'];
+const TN=['no leaf','healthy','sick','dry'], TC=['#5b8cff','#3ccf6e','#ff5a4a','#f0b43c'];
 document.querySelectorAll('#srcs button').forEach(b=>b.onclick=async()=>{await fetch('/api/source/'+b.dataset.s,{method:'POST'});$('live').src='';tick()});
 $('wbtn').onclick=()=>{$('wform').style.display=$('wform').style.display==='flex'?'none':'flex'};
 $('wform').onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/wifi',{method:'POST',body:new FormData(e.target)});const j=await r.json();
@@ -82,7 +90,9 @@ function compare(){const E=S.engines,m=S.mode,cur=S.current,g=cur&&cur.engine!==
  <tr><th>Answer now</th><td class="${m!=='tiny'?'on':''}">${m==='tiny'?'<span style="color:var(--mut)">off (TinyML mode)</span>':g?`<div class="big">${g.summary.verdict}</div>`:'–'}</td><td class="${m!=='gpu'?'on':''}">${m==='gpu'?'<span style="color:var(--mut)">off (GPU mode)</span>':S.tiny_ok?tinyCell(tl):'<span style="color:var(--unk)">waiting for the ESP32</span>'}</td></tr>`;
  set('cmp',live+ROWS.map(([k,n])=>`<tr><th>${n}</th><td class="${m!=='tiny'?'on':''}">${E.gpu[k]}</td><td class="${m!=='gpu'?'on':''}">${E.tiny[k]}</td></tr>`).join(''))}
 $('live').onload=()=>{$('msg').style.display='none'};
-const TIPS={blight:'Remove and bin the spotted leaves, water at the soil (not the leaves), give air between plants; a copper or mancozeb spray stops spread.',
+const TIPS={'sick (spots / yellowing)':'Pothos: cut off the spotted or yellow leaves, water only when the top soil is dry (too much water is the usual cause), give bright indirect light, and keep water off the leaves.',
+ 'dry leaf':'Pothos: water more regularly (when the top 2-3 cm of soil is dry), keep it away from heaters and direct sun, and cut off fully dry leaves.',
+ blight:'Remove and bin the spotted leaves, water at the soil (not the leaves), give air between plants; a copper or mancozeb spray stops spread.',
  'leaf mold':'Lower the humidity and improve air flow, remove infected leaves; avoid wetting the leaves.',
  'septoria':'Pick off the lower spotted leaves, mulch the soil, avoid overhead watering; copper spray if it spreads.',
  'bacterial spot':'Remove infected leaves, avoid handling wet plants, use copper spray; do not reuse seed from this plant.',
@@ -102,9 +112,34 @@ function boxes(r){const c=$('cv'),v=$('view');c.width=v.clientWidth;c.height=v.c
  if(!r||!r.leaves.length)return;const s=Math.min(c.width/r.w,c.height/r.h),ox=(c.width-r.w*s)/2,oy=(c.height-r.h*s)/2;x.lineWidth=3;x.font='bold 14px Segoe UI';
  for(const l of r.leaves){const[a,b,cc,d]=l.box,k=col[l.status];x.strokeStyle=k;x.strokeRect(ox+a*s,oy+b*s,(cc-a)*s,(d-b)*s);
   const t=`#${l.n} ${l.condition} ${Math.round(l.confidence*100)}%`,w=x.measureText(t).width+10;x.fillStyle=k;x.fillRect(ox+a*s,Math.max(0,oy+b*s-20),w,20);x.fillStyle='#000';x.fillText(t,ox+a*s+5,Math.max(14,oy+b*s-5))}}
+const PTS={off:['Manual','var(--mut)'],search:['🔍 Searching for the plant… (disease detection paused)','var(--unk)'],calibrating:['🧭 Calibrating…','var(--unk)'],track:['🎯 Tracking the plant… (disease detection paused while turning)','var(--unk)'],locked:['🔒 Locked on the plant: servos still, detecting diseases (tracks again if the plant moves)','var(--ok)']};
+function plantBox(){const c=$('pv'),v=$('view');c.width=v.clientWidth;c.height=v.clientHeight;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+ if(pinned||!S||!S.camera.online)return;const p=S.servo,iw=4,ih=3,s=Math.min(c.width/iw,c.height/ih),ox=(c.width-iw*s)/2,oy=(c.height-ih*s)/2;
+ const on=p&&p.state!=='off',hit=p&&(p.state==='locked'||(p.aim&&Math.max(Math.abs(p.aim[0]-.5),Math.abs(p.aim[1]-.5))<=.04));
+ if(on&&p.box){const[a,b,cc,d]=p.box;x.setLineDash([8,6]);x.lineWidth=2;x.strokeStyle='#5b8cff';x.strokeRect(ox+a*iw*s,oy+b*ih*s,(cc-a)*iw*s,(d-b)*ih*s);x.setLineDash([])}
+ // aim point = middle of the leaves (where the tracker wants the crosshair)
+ if(on&&p.aim){const ax=ox+p.aim[0]*iw*s,ay=oy+p.aim[1]*ih*s;x.lineWidth=3;x.strokeStyle=hit?'#3ccf6e':'#ff4fd8';x.beginPath();x.arc(ax,ay,9,0,7);x.stroke();
+  x.setLineDash([4,4]);x.lineWidth=1.5;x.beginPath();x.moveTo(c.width/2,c.height/2);x.lineTo(ax,ay);x.stroke();x.setLineDash([])}
+ // crosshair = middle of the camera picture, always shown; green when it is on the middle of the leaves
+ const mx=c.width/2,my=c.height/2,col=hit?'#3ccf6e':'#ffffffcc';x.strokeStyle='#000a';x.lineWidth=5;
+ const cross=()=>{x.beginPath();x.moveTo(mx-22,my);x.lineTo(mx-6,my);x.moveTo(mx+6,my);x.lineTo(mx+22,my);x.moveTo(mx,my-22);x.lineTo(mx,my-6);x.moveTo(mx,my+6);x.lineTo(mx,my+22);x.stroke()};
+ cross();x.strokeStyle=col;x.lineWidth=2;cross();x.beginPath();x.arc(mx,my,2,0,7);x.fillStyle=col;x.fill()}
+function servoPanel(){const p=S.servo;if(!p)return;const[t,k]=PTS[p.state]||[p.state,'var(--mut)'];
+ $('frame').textContent='🎯 Track plant: '+(p.state==='off'?'OFF':'ON');document.querySelectorAll('#tengs button').forEach(b=>b.classList.toggle('on',b.dataset.e===p.engine));$('frame').classList.toggle('act',p.state!=='off');
+ const EN={cpu:'Laptop CPU (colour)',esp:'ESP32 (on the board)'};
+ set('ptst',`<b style="color:${k}">${t}</b><br>Pan ${p.pan}° · Tilt ${p.tilt}°`+(p.state!=='off'?`<br><span style="color:var(--mut)">${EN[p.engine]}${p.used?' · '+p.used:''} · ${p.ms} ms/frame · ${p.hz} checks/s</span>`:'')+`${p.state!=='off'&&p.box?` · plant off centre ${Math.round(Math.abs(p.err[0])*100)}% / ${Math.round(Math.abs(p.err[1])*100)}%`:''}`+
+  (p.hint?`<br><span style="color:var(--unk)">${p.hint}</span>`:'')+(p.last_detect?`<br><a href="#" onclick="pin(${p.last_detect});return false" style="color:var(--ok)">Last saved result: photo #${p.last_detect}</a>`:''));
+ $('ipan').classList.toggle('act',p.pan_sign<0);$('itilt').classList.toggle('act',p.tilt_sign<0);plantBox()}
+const post=u=>fetch(u,{method:'POST'}).then(()=>tick());
+$('frame').onclick=()=>{pinned=null;post('/api/servo/frame/'+(S&&S.servo&&S.servo.state!=='off'?0:1))};  // back to the live view
+document.querySelectorAll('.pad button[data-r]').forEach(b=>b.onclick=()=>post(`/api/servo/nudge?right=${b.dataset.r}&up=${b.dataset.u}`));
+$('phome').onclick=()=>post('/api/servo/home');$('shome').onclick=()=>post('/api/servo/sethome');
+document.querySelectorAll('#tengs button').forEach(b=>b.onclick=()=>post('/api/servo/engine/'+b.dataset.e));
+$('calib').onclick=()=>post('/api/servo/calibrate');
+$('ipan').onclick=()=>post('/api/servo/invert/pan');$('itilt').onclick=()=>post('/api/servo/invert/tilt');
 function render(r){
  if(!r){return}const s=r.summary;$('verdict').textContent=s.verdict;$('plant').textContent=(s.plant?s.plant+' · ':'')+r.time.slice(11)+' · '+r.device;ring(s.health_pct);
- set('chips',`<span class="chip c-ok">✔ ${s.healthy} healthy</span><span class="chip c-bad">✖ ${s.diseased} diseased</span>`+(s.uncertain?`<span class="chip c-unk">? ${s.uncertain} unsure</span>`:''));
+ set('chips',`<span class="chip c-ok">✔ ${s.healthy} healthy</span><span class="chip c-bad">✖ ${s.diseased} diseased</span>`+(s.uncertain?`<span class="chip c-unk">? ${s.uncertain} unsure</span>`:'')+(s.probs?`<div style="width:100%;margin-top:8px">`+Object.entries(s.probs).map(([c,v])=>`<div class="prob"><span>${c.replace('_',' ')}</span><div class="bar" style="color:${{healthy:'#3ccf6e',sick:'#ff5a4a',dry:'#f0b43c',no_leaf:'#5b8cff'}[c]}"><i style="width:${v*100}%"></i></div><span>${Math.round(v*100)}%</span></div>`).join('')+`</div>`:'')+(s.note?`<div style="width:100%;font-size:12px;color:var(--mut);margin-top:6px">⚠ ${s.note}</div>`:''));
  set('dis',Object.entries(s.diseases).map(([d,n])=>`<div><span>🦠 ${d}</span><b>${n>1?n+' leaves':'1 leaf'}</b></div>`).join(''));
  const row=l=>`<div class="lrow ${l.status}"><img src="${l.crop}"><div class="t"><b>Leaf #${l.n} · ${l.status==='healthy'?'Healthy':l.condition}</b><span>${l.plant}${l.status==='uncertain'?' · not sure':''}</span></div><div class="pc">${Math.round(l.confidence*100)}%</div></div>`;
  const bad=r.leaves.filter(l=>l.status==='diseased').sort((a,b)=>b.confidence-a.confidence), good=r.leaves.filter(l=>l.status==='healthy'), unsure=r.leaves.filter(l=>l.status==='uncertain');
@@ -119,7 +154,7 @@ function render(r){
   <div class="s">${l.status==='healthy'?'✔ Healthy':l.status==='diseased'?'✖ '+l.condition:'? '+l.condition}</div><div class="bar" style="color:${col[l.status]}"><i style="width:${l.confidence*100}%"></i></div>
   <div class="n" style="margin-top:4px">${Math.round(l.confidence*100)}% sure</div></div></div>`).join(''):'<div class="empty">No leaf found in this photo.</div>'}
  const useLive=liveOn&&S.camera.online&&!pinned;$('shot').style.display=useLive?'none':'block';$('live').style.visibility=useLive?'visible':'hidden';
- if(!useLive){$('shot').src=r.image;$('msg').style.display='none';$('cv').getContext('2d').clearRect(0,0,9999,9999);$('vtag').textContent='PHOTO #'+r.id}else{boxes(r);$('vtag').textContent='LIVE DETECT'}}
+ if(!useLive){$('shot').src=r.image;$('msg').style.display='none';$('cv').getContext('2d').clearRect(0,0,9999,9999);$('vtag').textContent='PHOTO #'+r.id}else{boxes(r);$('vtag').textContent=S.detect_paused?'TRACKING… (detection paused)':'LIVE DETECT'}}
 async function tick(){try{S=await (await fetch('/api/state')).json()}catch{return}
  $('dev').textContent={gpu:'LAPTOP '+S.device.toUpperCase(),tiny:'ESP32 CHIP (TinyML)',both:S.device.toUpperCase()+' + ESP32'}[S.mode];
  document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));compare();
@@ -129,7 +164,7 @@ async function tick(){try{S=await (await fetch('/api/state')).json()}catch{retur
  if(S.camera.online&&!$('live').src)$('live').src='/live.mjpg';if(!S.camera.online&&!pinned&&!S.current)$('msg').style.display='grid';
  $('src').textContent=S.current?'Last: '+S.current.device:'–';$('back').style.display=pinned?'inline-block':'none';
  set('hist',S.history.map(h=>`<div class="h ${pinned&&pinned.id===h.id?'sel':''}" onclick="pin(${h.id})"><img src="/image/${h.id}"><b style="background:${h.health_pct==null?'#555':h.health_pct>=80?'#3ccf6e':h.health_pct>=40?'#f0b43c':'#ff5a4a'}"></b><div>${h.time} · ${h.total} leaves<br>${h.verdict}</div></div>`).join('')||'<div class="empty">No photos yet.</div>');
- render(pinned||S.current)}
+ servoPanel();render(pinned||S.current)}
 async function pin(id){pinned=await (await fetch('/api/record/'+id)).json();tick()}
 $('back').onclick=()=>{pinned=null;tick()};
 $('snap').onclick=async()=>{const r=await fetch('/api/snap',{method:'POST'});if(!r.ok)return alert('Camera stream is offline');pinned=await r.json();tick()};

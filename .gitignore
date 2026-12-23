@@ -2,6 +2,7 @@
 api_key.txt
 esp32cam/secrets.h
 server/config.json
+server/servo.json
 
 # Python environments and caches
 env/
@@ -33,3 +34,14 @@ yolov8*.pt
 
 # made from your own photos (not in the repo)
 detect/mydata_boxes.json
+
+# personal photos and local files (not in the repo)
+sarvo tacking/
+tracking_refs/
+Project demo leafs/
+tinyml/data_demo/
+Screenshot*.png
+.claude/
+
+# Reference report from another group (local only)
+Project Report/reference/

@@ -1,5 +1,6 @@
-// TinyML on the ESP32-S3: MobileNetV2-0.35 (96x96, int8) says no_leaf / healthy / diseased from the camera frame.
-// RGB LED (GPIO48) shows the answer, LED on GPIO2 blinks on every inference.
+// TinyML on the ESP32-S3: the pothos small CNN (96x96, int8) says no_leaf / healthy / sick / dry from the camera frame.
+// RGB LED (GPIO48) shows the answer (green healthy, red sick, orange dry, blue no leaf, yellow unsure),
+// LED on GPIO2 blinks on every inference.
 #pragma once
 #include <TensorFlowLite_ESP32.h>
 #include "tensorflow/lite/micro/all_ops_resolver.h"
@@ -11,7 +12,8 @@
 
 #define RGB_PIN 48
 #define BLINK_PIN 2
-const char *TINY_CLASSES[3] = {"no_leaf", "healthy", "diseased"};
+const int TINY_N = 4;
+const char *TINY_CLASSES[TINY_N] = {"no_leaf", "healthy", "sick", "dry"};
 const int TINY_S = 96;
 const size_t ARENA_SIZE = 600 * 1024;
 
@@ -19,7 +21,7 @@ tflite::MicroInterpreter *tinyNet = nullptr;
 uint8_t *rgb565 = nullptr;
 bool tinyArenaInternal = false;
 size_t tinyArenaBytes = 0;
-struct TinyResult { int cls = -1; float p[3] = {0, 0, 0}; uint32_t msDecode = 0, msInfer = 0, at = 0; } tinyLast;
+struct TinyResult { int cls = -1; float p[TINY_N] = {0, 0, 0, 0}; uint32_t msDecode = 0, msInfer = 0, at = 0; } tinyLast;
 
 bool tinyInit() {
   pinMode(BLINK_PIN, OUTPUT);
@@ -48,27 +50,31 @@ bool tinyInit() {
   return true;
 }
 
-void tinyLed(int cls, float conf) {  // green healthy, red diseased, blue no leaf, yellow unsure
+void tinyLed(int cls, float conf) {  // green healthy, red sick, orange dry, blue no leaf, yellow unsure
   if (cls < 0) rgbLedWrite(RGB_PIN, 0, 0, 0);
   else if (conf < 0.6) rgbLedWrite(RGB_PIN, 30, 20, 0);
   else if (cls == 1) rgbLedWrite(RGB_PIN, 0, 40, 0);
   else if (cls == 2) rgbLedWrite(RGB_PIN, 40, 0, 0);
+  else if (cls == 3) rgbLedWrite(RGB_PIN, 40, 12, 0);
   else rgbLedWrite(RGB_PIN, 0, 0, 30);
 }
 
-// JPEG frame -> 1/8 size RGB565 -> centre square resized to 96x96 -> int8 input -> run the model
+// JPEG frame -> 1/4 size RGB565 (1/8 for big frames) -> centre square of 69 % of the short side resized to 96x96
+// (the same view the model was tested on: a centred square of 80 % -> 112 px -> centre 96 px) -> int8 -> the model
 bool tinyRun(camera_fb_t *fb) {
   if (!tinyNet) return false;
   digitalWrite(BLINK_PIN, HIGH);
   uint32_t t0 = millis();
-  int w = fb->width / 8, h = fb->height / 8;
-  if (w * h * 2 > 400 * 300 * 2 || !jpg2rgb565(fb->buf, fb->len, rgb565, JPG_SCALE_8X)) { digitalWrite(BLINK_PIN, LOW); return false; }
-  int side = min(w, h), x0 = (w - side) / 2, y0 = (h - side) / 2;
+  bool quarter = (fb->width / 4) * (fb->height / 4) <= 400 * 300;  // 1/4 keeps more leaf detail (XGA -> 256x192)
+  int w = fb->width / (quarter ? 4 : 8), h = fb->height / (quarter ? 4 : 8);
+  if (w * h > 400 * 300 || !jpg2rgb565(fb->buf, fb->len, rgb565, quarter ? JPG_SCALE_4X : JPG_SCALE_8X)) { digitalWrite(BLINK_PIN, LOW); return false; }
+  int side = min(w, h) * 69 / 100, x0 = (w - side) / 2, y0 = (h - side) / 2;
   int8_t *in = tinyNet->input(0)->data.int8;
   for (int y = 0; y < TINY_S; y++)
     for (int x = 0; x < TINY_S; x++) {
       const uint8_t *px = rgb565 + 2 * ((y0 + y * side / TINY_S) * w + x0 + x * side / TINY_S);
-      uint16_t c = (px[0] << 8) | px[1];  // big-endian RGB565 from the JPEG decoder
+      uint16_t c = (px[1] << 8) | px[0];  // little-endian RGB565 from the JPEG decoder (checked with USB 'C': the
+                                          // big-endian read gave wrong colours, e.g. mean 122/124/113 vs real 80/85/82)
       float rgb[3] = {float((c >> 11) << 3), float(((c >> 5) & 63) << 2), float((c & 31) << 3)};
       for (int k = 0; k < 3; k++) *in++ = (int8_t)constrain(lroundf(rgb[k] / LEAF_IN_SCALE) + LEAF_IN_ZERO, -128, 127);
     }
@@ -79,7 +85,7 @@ bool tinyRun(camera_fb_t *fb) {
   if (!ok) return false;
   int8_t *out = tinyNet->output(0)->data.int8;
   tinyLast.cls = 0;
-  for (int k = 0; k < 3; k++) {
+  for (int k = 0; k < TINY_N; k++) {
     tinyLast.p[k] = (out[k] - LEAF_OUT_ZERO) * LEAF_OUT_SCALE;
     if (tinyLast.p[k] > tinyLast.p[tinyLast.cls]) tinyLast.cls = k;
   }
