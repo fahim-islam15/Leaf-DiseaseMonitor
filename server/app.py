@@ -14,6 +14,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadF
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response, StreamingResponse
 from PIL import Image
 
+from framer import Framer
 from predictor import LeafAnalyzer, draw
 
 HERE = Path(__file__).parent
@@ -29,7 +30,8 @@ cameras = {}  # device id -> LAN IP, for the live video stream
 ids = count(1)
 gpu_lock = threading.Lock()
 live = {"frame": None, "t": 0, "fps": 0.0, "ip": None, "err": "", "auto": False, "result": None,
-        "mode": "gpu", "tiny": None, "led": None, "source": "auto", "usb_cmd": None, "board": {}}
+        "mode": "gpu", "tiny": None, "led": None, "source": "auto", "usb_cmd": None, "board": {},
+        "result_t": 0, "servo_cmd": None}
 
 
 def wifi_ip():
@@ -198,6 +200,9 @@ def usb_relay(port):
             cmd, live["usb_cmd"] = live["usb_cmd"], None
             if cmd:
                 s.write(cmd)  # e.g. new WiFi name/password for the board
+            servo, live["servo_cmd"] = live["servo_cmd"], None
+            if servo:
+                s.write(servo)  # "P<pan> <tilt>\n": point the pan-tilt mount
             led, live["led"] = live["led"], None
             if led and live["mode"] == "gpu":
                 s.write(led)  # GPU answer shown on the board's RGB LED too
@@ -260,7 +265,7 @@ def board_link():
                     urllib.request.urlopen(f"http://{ip}:82/set?{q}", timeout=2).read()
                     sent_mode = live["mode"]
                 t = json.loads(urllib.request.urlopen(f"http://{ip}:82/tiny", timeout=2).read())
-                live["board"] = {k: t.get(k) for k in ("ssid", "arena", "internal", "free_int")}
+                live["board"] = {k: t.get(k) for k in ("ssid", "arena", "internal", "free_int", "pan", "tilt")}
                 if live["mode"] != "gpu":
                     live["tiny"] = t if t["cls"] >= 0 and t["age_ms"] < 5000 else None
             except Exception as e:
@@ -275,13 +280,35 @@ def auto_detect():
             last = live["t"]
             try:
                 live["result"] = analyse_frame(live["frame"], live["tiny"], "live")
+                live["result_t"] = last  # time of the frame it looked at (the framer only trusts boxes from a still camera)
             except Exception as e:
                 live["err"] = str(e)[:80]
         time.sleep(float(os.environ.get("AUTO_S", "0.5")))
 
 
+def send_servo(pan, tilt):
+    """Point the pan-tilt mount over the link that carries the video."""
+    ip = wifi_ip()
+    if use_wifi() and ip:
+        urllib.request.urlopen(f"http://{ip}:82/servo?pan={pan:.1f}&tilt={tilt:.1f}", timeout=2).read()
+    else:
+        live["servo_cmd"] = f"P{pan:.1f} {tilt:.1f}\n".encode()
+
+
+def framed_detection(img, note):
+    """The framer has centred the plant and stopped: detect on the plant area and keep it in the history."""
+    rec = analyse(img, note)
+    rec["engine"] = "gpu"
+    history.appendleft(rec)
+    return rec["id"]
+
+
+framer = Framer(live, send_servo, framed_detection)
+
+
 @app.on_event("startup")
 def start_threads():
+    threading.Thread(target=framer.run, daemon=True).start()
     threading.Thread(target=relay, daemon=True).start()
     threading.Thread(target=auto_detect, daemon=True).start()
     threading.Thread(target=board_link, daemon=True).start()
@@ -313,6 +340,7 @@ def state():
     cur = live["result"] if live["auto"] and live["result"] else (history[0] if history else None)
     return {"device": analyzer.device, "auto": live["auto"], "mode": live["mode"], "engines": ENGINES, "tiny_ok": bool(live["ip"]) and bool(TINY_INFO),
             "tiny_live": live["tiny"], "source": live["source"], "board": live["board"], "wifi_ip": wifi_ip(), "threshold": load_config()["threshold"],
+            "servo": framer.status(),
             "camera": {"ip": live["ip"], "online": time.time() - live["t"] < 3, "fps": round(live["fps"], 1), "error": live["err"]},
             "current": public(cur) if cur else None,
             "history": [{"id": h["id"], "time": h["time"][11:], "device": h["device"], "verdict": h["summary"]["verdict"],
@@ -379,6 +407,39 @@ def set_wifi(ssid: str = Form(...), password: str = Form("")):
         live["usb_cmd"] = b"W" + ssid.encode() + b"\t" + password.encode() + b"\n"
         return {"sent": "usb"}
     raise HTTPException(503, "board not connected")
+
+
+@app.post("/api/servo/frame/{on}")
+def servo_frame(on: int):
+    """Auto framing on/off: find the plant, centre it, lock and detect."""
+    framer.start(bool(on))
+    return framer.status()
+
+
+@app.post("/api/servo/nudge")
+def servo_nudge(right: int = 0, up: int = 0, step: float = 5):
+    framer.nudge(right, up, min(max(step, 0.5), 30))
+    return framer.status()
+
+
+@app.post("/api/servo/home")
+def servo_home():
+    framer.home()
+    return framer.status()
+
+
+@app.post("/api/servo/sethome")
+def servo_sethome():
+    framer.set_home()
+    return framer.status()
+
+
+@app.post("/api/servo/invert/{axis}")
+def servo_invert(axis: str):
+    if axis not in ("pan", "tilt"):
+        raise HTTPException(400, "axis is pan or tilt")
+    framer.invert(axis)
+    return framer.status()
 
 
 @app.post("/api/auto/{on}")

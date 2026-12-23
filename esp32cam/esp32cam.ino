@@ -5,11 +5,12 @@
 #include "esp_camera.h"
 #include "esp_http_server.h"
 #include "tiny.h"
+#include "servo.h"
 #include <Preferences.h>
 
 #include "secrets.h"  // WiFi names/passwords, server URL, API key (copy secrets.example.h to secrets.h)
 #define DEVICE_ID   "cam-01"
-#define FLASH_PIN   -1   // GPIO of an external flash LED (e.g. 14), -1 = none. Not 4: it's a camera pin here.
+#define FLASH_PIN   -1   // GPIO of an external flash LED (e.g. 47; 14 and 21 are the servos), -1 = none. Not 4: it's a camera pin here.
 
 // ESP32-S3-EYE / generic ESP32-S3-CAM camera pins
 #define PWDN_GPIO_NUM  -1
@@ -123,10 +124,10 @@ void startStream() {
 //   GET /set?mode=gpu|tiny&led=g|r|b|y|o  -> pause/resume on-chip TinyML, set the RGB LED
 bool tinyEnabled = true;
 esp_err_t tinyHandler(httpd_req_t *req) {
-  char buf[260];
-  snprintf(buf, sizeof(buf), "{\"cls\":%d,\"p\":[%.4f,%.4f,%.4f],\"ms_decode\":%u,\"ms_infer\":%u,\"age_ms\":%lu,\"arena\":%u,\"internal\":%d,\"free_int\":%u,\"ssid\":\"%s\"}",
+  char buf[340];
+  snprintf(buf, sizeof(buf), "{\"cls\":%d,\"p\":[%.4f,%.4f,%.4f],\"ms_decode\":%u,\"ms_infer\":%u,\"age_ms\":%lu,\"arena\":%u,\"internal\":%d,\"free_int\":%u,\"ssid\":\"%s\",\"pan\":%.1f,\"tilt\":%.1f,\"moving\":%d}",
            tinyLast.cls, tinyLast.p[0], tinyLast.p[1], tinyLast.p[2], tinyLast.msDecode, tinyLast.msInfer, millis() - tinyLast.at, (unsigned)tinyArenaBytes, tinyArenaInternal,
-           (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), WiFi.SSID().c_str());
+           (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), WiFi.SSID().c_str(), panNow, tiltNow, servoMoving());
   httpd_resp_set_type(req, "application/json");
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
   return httpd_resp_sendstr(req, buf);
@@ -142,6 +143,20 @@ esp_err_t setHandler(httpd_req_t *req) {
     }
   }
   return httpd_resp_sendstr(req, tinyEnabled ? "tiny" : "gpu");
+}
+// GET /servo?pan=<deg>&tilt=<deg>  -> point the pan-tilt mount (either value may be left out)
+esp_err_t servoHandler(httpd_req_t *req) {
+  char q[64], v[12], buf[80];
+  if (httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK) {
+    float pan = panGoal, tilt = tiltGoal;
+    if (httpd_query_key_value(q, "pan", v, sizeof(v)) == ESP_OK) pan = atof(v);
+    if (httpd_query_key_value(q, "tilt", v, sizeof(v)) == ESP_OK) tilt = atof(v);
+    servoGoto(pan, tilt);
+  }
+  snprintf(buf, sizeof(buf), "{\"pan\":%.1f,\"tilt\":%.1f,\"moving\":%d,\"ok\":%d}", panNow, tiltNow, servoMoving(), servoOk);
+  httpd_resp_set_type(req, "application/json");
+  httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+  return httpd_resp_sendstr(req, buf);
 }
 String urlDecode(const char *s) {
   String out;
@@ -170,11 +185,12 @@ void startTinyServer() {
   cfg.ctrl_port = 32770;
   httpd_handle_t server = NULL;
   httpd_uri_t a = {"/tiny", HTTP_GET, tinyHandler, NULL}, b = {"/set", HTTP_GET, setHandler, NULL},
-              w = {"/wifi", HTTP_GET, wifiHandler, NULL};
+              w = {"/wifi", HTTP_GET, wifiHandler, NULL}, sv = {"/servo", HTTP_GET, servoHandler, NULL};
   if (httpd_start(&server, &cfg) == ESP_OK) {
     httpd_register_uri_handler(server, &a);
     httpd_register_uri_handler(server, &b);
     httpd_register_uri_handler(server, &w);
+    httpd_register_uri_handler(server, &sv);
   }
 }
 
@@ -317,6 +333,7 @@ void setup() {
   s->set_vflip(s, 1);    // this board mounts the camera upside down
   s->set_hmirror(s, 1);
   setColours(false);  // tested: 'vivid' made this sensor brighter, not more colourful, so normal is the default
+  servoInit();        // pan-tilt servos to the centre (90/90)
   if (maxFrame > FRAMESIZE_XGA) s->set_framesize(s, FRAMESIZE_XGA);  // XGA until /config says otherwise
   // TinyML is loaded later in loop(): after WiFi and its web servers have taken their RAM
   Serial.printf("Camera ready, max frame %s, free RAM %u bytes\n",
@@ -332,7 +349,7 @@ void setup() {
 }
 
 // USB mode: PC sends 'S', board answers "FRAME <len>\n" + JPEG bytes.
-// 'V' / 'N' switch vivid / normal colours (for comparing on the same scene).
+// 'V' / 'N' switch vivid / normal colours (for comparing on the same scene). 'P<pan> <tilt>' moves the servos.
 unsigned long lastUsbFrame = 0, lastTinyCmd = 0, lastTinyAuto = 0;
 bool wifiUp = false;
 
@@ -350,6 +367,13 @@ void serveUsbFrame() {
       continue;
     }
     if (c == 'I') { tinySendInput(); continue; }
+    if (c == 'P') {  // "P<pan> <tilt>\n": point the pan-tilt mount
+      float pan = Serial.parseFloat(), tilt = Serial.parseFloat();
+      Serial.readStringUntil('\n');
+      servoGoto(pan, tilt);
+      Serial.printf("SERVO %.1f %.1f\n", panGoal, tiltGoal);
+      continue;
+    }
     if (c == 'W') {  // "W<ssid>\t<pass>\n" from the web page over USB
       String ssid = Serial.readStringUntil('\t'), pass = Serial.readStringUntil('\n');
       if (ssid.length()) saveWiFi(ssid, pass);
@@ -381,6 +405,7 @@ unsigned long lastStatus = 0;
 bool tinyTried = false;
 
 void loop() {
+  servoUpdate();
   if (!tinyTried && (wifiUp || millis() > 20000)) {  // WiFi servers first, then the model gets the RAM that is left
     tinyTried = true;
     tinyInit();

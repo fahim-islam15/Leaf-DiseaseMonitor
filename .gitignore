@@ -2,6 +2,7 @@
 api_key.txt
 esp32cam/secrets.h
 server/config.json
+server/servo.json
 
 # Python environments and caches
 env/

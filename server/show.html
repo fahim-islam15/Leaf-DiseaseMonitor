@@ -41,6 +41,8 @@ button:hover,.up:hover{border-color:var(--ok)}button.act{background:var(--ok);co
 .prob{display:grid;grid-template-columns:70px 1fr 42px;gap:6px;align-items:center;font-size:12px;margin:3px 0}.big{font-size:20px;font-weight:700}
 .link{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;color:var(--mut);font-size:14px}.link .seg{margin-left:0}
 #wform{display:none;gap:8px;margin-top:10px;flex-wrap:wrap}#wform input{background:#111813;border:1px solid var(--line);color:var(--txt);padding:9px;border-radius:8px}
+.pt{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.pad{display:grid;grid-template-columns:repeat(3,44px);gap:6px}.pad button{padding:8px 0}
+.pt .st{flex:1;min-width:200px;font-size:14px;line-height:1.6}.pt .st b{font-size:18px}.ptopt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ptopt button{font-size:13px;padding:7px 11px}
 @media(max-width:900px){main{grid-template-columns:1fr}}
 </style></head><body>
 <header><h1>🌿 Leaf Disease <span>Monitor</span></h1><span class="pill" id="cam"><span class="dot"></span>Camera</span>
@@ -48,12 +50,18 @@ button:hover,.up:hover{border-color:var(--ok)}button.act{background:var(--ok);co
 <div class="seg" id="modes"><button data-m="gpu">🖥 Laptop GPU</button><button data-m="tiny">🔌 ESP32 TinyML</button><button data-m="both">⚖ Both</button></div></header>
 <main>
 <div class="card"><h3>Camera</h3><div class="view" id="view"><div class="msg" id="msg">Waiting for the ESP32 camera…</div>
-<img id="live" alt=""><img id="shot" alt="" style="display:none"><canvas id="cv"></canvas><span class="tag" id="vtag">LIVE</span></div>
+<img id="live" alt=""><img id="shot" alt="" style="display:none"><canvas id="cv"></canvas><canvas id="pv"></canvas><span class="tag" id="vtag">LIVE</span></div>
 <div class="btns"><button id="snap">📸 Snap &amp; analyse</button><button id="auto">⚡ Live detect: OFF</button>
 <label class="up">⬆ Upload photo<input type="file" id="file" accept="image/*"></label><button id="back" style="display:none">⟵ Back to live</button></div>
 <div class="link">Camera link: <div class="seg" id="srcs"><button data-s="auto">Auto</button><button data-s="usb">🔌 USB</button><button data-s="wifi">📶 WiFi</button></div>
 <span id="winfo"></span><button id="wbtn">📶 WiFi settings</button></div>
 <form id="wform"><input name="ssid" placeholder="WiFi name (2.4 GHz)" required><input name="password" type="password" placeholder="Password"><button>Save to board</button><span id="wmsg"></span></form></div>
+<div class="card" style="grid-column:1/-1"><h3>Pan-tilt camera (2 servos)</h3><div class="pt">
+<button id="frame">🎯 Auto-frame plant: OFF</button>
+<div class="pad"><span></span><button data-r="0" data-u="1">▲</button><span></span><button data-r="-1" data-u="0">◀</button><button id="phome">⌂</button><button data-r="1" data-u="0">▶</button><span></span><button data-r="0" data-u="-1">▼</button><span></span></div>
+<div class="st" id="ptst">–</div></div>
+<div class="ptopt"><button id="ipan">⇆ Invert pan</button><button id="itilt">⇅ Invert tilt</button><button id="shome">📍 Set this as home</button>
+<span style="color:var(--mut);font-size:13px;align-self:center">First time: press ▶. If the picture turns left instead of right, press Invert pan (same for ▲ and tilt).</span></div></div>
 <div class="card" id="hcard"><h3>Plant health</h3><div class="health"><svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#2a372f" stroke-width="12"/>
 <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#3ccf6e" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 314" transform="rotate(-90 60 60)" style="transition:all .6s"/>
 <text id="pct" x="60" y="58" text-anchor="middle" fill="#e8efe9" font-size="26" font-weight="700">–</text><text x="60" y="78" text-anchor="middle" fill="#8fa396" font-size="11">healthy leaves</text></svg>
@@ -102,6 +110,21 @@ function boxes(r){const c=$('cv'),v=$('view');c.width=v.clientWidth;c.height=v.c
  if(!r||!r.leaves.length)return;const s=Math.min(c.width/r.w,c.height/r.h),ox=(c.width-r.w*s)/2,oy=(c.height-r.h*s)/2;x.lineWidth=3;x.font='bold 14px Segoe UI';
  for(const l of r.leaves){const[a,b,cc,d]=l.box,k=col[l.status];x.strokeStyle=k;x.strokeRect(ox+a*s,oy+b*s,(cc-a)*s,(d-b)*s);
   const t=`#${l.n} ${l.condition} ${Math.round(l.confidence*100)}%`,w=x.measureText(t).width+10;x.fillStyle=k;x.fillRect(ox+a*s,Math.max(0,oy+b*s-20),w,20);x.fillStyle='#000';x.fillText(t,ox+a*s+5,Math.max(14,oy+b*s-5))}}
+const PTS={off:['Manual','var(--mut)'],search:['Searching for the plant…','var(--unk)'],track:['Centring the plant…','var(--unk)'],locked:['🔒 Plant centred and locked','var(--ok)']};
+function plantBox(){const c=$('pv'),v=$('view');c.width=v.clientWidth;c.height=v.clientHeight;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+ const p=S&&S.servo;if(!p||p.state==='off'||!p.box||pinned||!S.camera.online)return;const iw=4,ih=3,s=Math.min(c.width/iw,c.height/ih),ox=(c.width-iw*s)/2,oy=(c.height-ih*s)/2;
+ const[a,b,cc,d]=p.box;x.setLineDash([8,6]);x.lineWidth=2;x.strokeStyle=p.state==='locked'?'#3ccf6e':'#5b8cff';x.strokeRect(ox+a*iw*s,oy+b*ih*s,(cc-a)*iw*s,(d-b)*ih*s);
+ x.setLineDash([]);x.strokeStyle='#ffffff88';const mx=c.width/2,my=c.height/2;x.beginPath();x.moveTo(mx-12,my);x.lineTo(mx+12,my);x.moveTo(mx,my-12);x.lineTo(mx,my+12);x.stroke()}
+function servoPanel(){const p=S.servo;if(!p)return;const[t,k]=PTS[p.state]||[p.state,'var(--mut)'];
+ $('frame').textContent='🎯 Auto-frame plant: '+(p.state==='off'?'OFF':'ON');$('frame').classList.toggle('act',p.state!=='off');
+ set('ptst',`<b style="color:${k}">${t}</b><br>Pan ${p.pan}° · Tilt ${p.tilt}°${p.state!=='off'&&p.box?` · plant off centre ${Math.round(Math.abs(p.err[0])*100)}% / ${Math.round(Math.abs(p.err[1])*100)}%`:''}`+
+  (p.hint?`<br><span style="color:var(--unk)">${p.hint}</span>`:'')+(p.last_detect?`<br><a href="#" onclick="pin(${p.last_detect});return false" style="color:var(--ok)">Last locked detection: photo #${p.last_detect}</a>`:''));
+ $('ipan').classList.toggle('act',p.pan_sign<0);$('itilt').classList.toggle('act',p.tilt_sign<0);plantBox()}
+const post=u=>fetch(u,{method:'POST'}).then(()=>tick());
+$('frame').onclick=()=>post('/api/servo/frame/'+(S&&S.servo&&S.servo.state!=='off'?0:1));
+document.querySelectorAll('.pad button[data-r]').forEach(b=>b.onclick=()=>post(`/api/servo/nudge?right=${b.dataset.r}&up=${b.dataset.u}`));
+$('phome').onclick=()=>post('/api/servo/home');$('shome').onclick=()=>post('/api/servo/sethome');
+$('ipan').onclick=()=>post('/api/servo/invert/pan');$('itilt').onclick=()=>post('/api/servo/invert/tilt');
 function render(r){
  if(!r){return}const s=r.summary;$('verdict').textContent=s.verdict;$('plant').textContent=(s.plant?s.plant+' · ':'')+r.time.slice(11)+' · '+r.device;ring(s.health_pct);
  set('chips',`<span class="chip c-ok">✔ ${s.healthy} healthy</span><span class="chip c-bad">✖ ${s.diseased} diseased</span>`+(s.uncertain?`<span class="chip c-unk">? ${s.uncertain} unsure</span>`:''));
@@ -129,7 +152,7 @@ async function tick(){try{S=await (await fetch('/api/state')).json()}catch{retur
  if(S.camera.online&&!$('live').src)$('live').src='/live.mjpg';if(!S.camera.online&&!pinned&&!S.current)$('msg').style.display='grid';
  $('src').textContent=S.current?'Last: '+S.current.device:'–';$('back').style.display=pinned?'inline-block':'none';
  set('hist',S.history.map(h=>`<div class="h ${pinned&&pinned.id===h.id?'sel':''}" onclick="pin(${h.id})"><img src="/image/${h.id}"><b style="background:${h.health_pct==null?'#555':h.health_pct>=80?'#3ccf6e':h.health_pct>=40?'#f0b43c':'#ff5a4a'}"></b><div>${h.time} · ${h.total} leaves<br>${h.verdict}</div></div>`).join('')||'<div class="empty">No photos yet.</div>');
- render(pinned||S.current)}
+ servoPanel();render(pinned||S.current)}
 async function pin(id){pinned=await (await fetch('/api/record/'+id)).json();tick()}
 $('back').onclick=()=>{pinned=null;tick()};
 $('snap').onclick=async()=>{const r=await fetch('/api/snap',{method:'POST'});if(!r.ok)return alert('Camera stream is offline');pinned=await r.json();tick()};
